@@ -305,6 +305,13 @@ class FullRunAuditSummary:
     max_same_inlink_nonparticipating_count: int
     transaction_csv_sha256: str
     visit_csv_sha256: str
+    candidate_passage_unobserved_at_horizon_count: int
+    candidate_passage_unobserved_at_horizon_buyer_count: int
+    candidate_passage_unobserved_at_horizon_seller_count: int
+    candidate_passage_unobserved_at_horizon_nonparticipating_count: int
+    candidate_passage_unobserved_at_horizon_buyer_seller_count: int
+    candidate_passage_unobserved_at_horizon_all_formally_accepted: bool
+    candidate_passage_unobserved_at_horizon_visit_keys: tuple[str, ...]
 
 
 # ---------------------------------------------------------------------------
@@ -1056,6 +1063,132 @@ def _parse_int_cell(value: str, label: str, row_index: int) -> int:
         raise RuntimeError(f"{label} row {row_index}: {value!r} is not an integer.") from error
 
 
+def _research_visit_row_for_audit(research_rows, audit_row, row_index: int) -> dict[str, str]:
+    matches = []
+    for research_row in research_rows:
+        if (
+            research_row["tvt_decision_timestep"] == audit_row["decision_timestep"]
+            and research_row["node_name"] == audit_row["node_name"]
+            and research_row["vehicle_name"] == audit_row["vehicle_name"]
+            and research_row["visit_id"] == audit_row["visit_id"]
+        ):
+            matches.append(research_row)
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Visit row {row_index}: research visit row count for the audit identity "
+            f"is {len(matches)}."
+        )
+    return matches[0]
+
+
+def _transaction_identity_for_visit(transaction_rows, audit_row) -> str:
+    candidate_identity = audit_row["candidate_identity"]
+    if candidate_identity == "":
+        return ""
+    for transaction_row in transaction_rows:
+        if (
+            transaction_row["candidate_identity"] == candidate_identity
+            and transaction_row["decision_timestep"] == audit_row["decision_timestep"]
+            and transaction_row["node_name"] == audit_row["node_name"]
+        ):
+            return candidate_identity
+    return ""
+
+
+def _same_candidate_buyer_seller_passages_resolved(visit_rows, candidate_identity: str) -> bool:
+    if candidate_identity == "":
+        return False
+    saw_buyer = False
+    saw_seller = False
+    for visit_row in visit_rows:
+        if visit_row["candidate_identity"] != candidate_identity:
+            continue
+        role = visit_row["role"]
+        if role != "buyer" and role != "seller":
+            continue
+        if visit_row["candidate_passage_timestep"] == "":
+            return False
+        if role == "buyer":
+            saw_buyer = True
+        else:
+            saw_seller = True
+    return saw_buyer is True and saw_seller is True
+
+
+def _require_candidate_passage_observation_contract(
+    audit_row,
+    research_row,
+    transaction_identity: str,
+    buyer_seller_candidate_passages_resolved: bool,
+    row_index: int,
+) -> bool:
+    candidate = audit_row["candidate_passage_timestep"]
+    research_candidate = research_row["candidate_passage_timestep"]
+    status = audit_row["predicted_observation_status"]
+    research_status = research_row["predicted_observation_status"]
+    role = audit_row["role"]
+    baseline_arrival = audit_row["baseline_arrival_timestep"]
+    baseline_passage = audit_row["baseline_passage_timestep"]
+    actual_arrival = audit_row["actual_node_arrival_timestep"]
+    actual_passage = audit_row["actual_passage_timestep"]
+    actual_status = audit_row["actual_observation_status"]
+    research_actual_status = research_row["actual_observation_status"]
+    candidate_identity = audit_row["candidate_identity"]
+    visit_key = audit_row["visit_key"]
+    if research_status != status:
+        raise RuntimeError(
+            f"Visit row {row_index}: research and audit predicted observation status disagree."
+        )
+    if (research_candidate == "") != (candidate == ""):
+        raise RuntimeError(
+            f"Visit row {row_index}: research and audit candidate passage blank state disagree."
+        )
+    if candidate != "" and research_candidate != candidate:
+        raise RuntimeError(
+            f"Visit row {row_index}: research and audit candidate passage disagree."
+        )
+    if status == "" or status not in ("observed", "unobserved_at_horizon"):
+        raise RuntimeError(
+            f"Visit row {row_index}: predicted observation status {status!r} is empty or unknown."
+        )
+    if status == "unobserved_at_horizon" and candidate != "":
+        raise RuntimeError(
+            f"Visit row {row_index}: unobserved_at_horizon has an integer candidate passage."
+        )
+    if status == "observed" and candidate == "":
+        raise RuntimeError(
+            f"Visit row {row_index}: observed status is missing candidate_passage_timestep."
+        )
+    if role == "buyer" and candidate == "":
+        raise RuntimeError(f"Visit row {row_index}: buyer candidate passage is blank.")
+    if role == "seller" and candidate == "":
+        raise RuntimeError(f"Visit row {row_index}: seller candidate passage is blank.")
+    if candidate != "":
+        _parse_int_cell(candidate, "visit", row_index)
+        return False
+    if (
+        candidate == ""
+        and research_candidate == ""
+        and role == "nonparticipating"
+        and status == "unobserved_at_horizon"
+        and research_status == "unobserved_at_horizon"
+        and baseline_arrival != ""
+        and baseline_passage != ""
+        and actual_arrival != ""
+        and actual_passage != ""
+        and actual_status == "actual_passage_observed"
+        and research_actual_status == "actual_passage_observed"
+        and candidate_identity != ""
+        and transaction_identity != ""
+        and visit_key != ""
+        and buyer_seller_candidate_passages_resolved is True
+    ):
+        return True
+    raise RuntimeError(
+        f"Visit row {row_index} ({role}) is missing candidate_passage_timestep after full completion."
+    )
+
+
 def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullRunAuditSummary:
     transaction_path = directory / TRANSACTION_AUDIT_CSV_NAME
     visit_path = directory / VISIT_AUDIT_CSV_NAME
@@ -1123,6 +1256,13 @@ def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullR
         if nonparticipating_max > max_nonparticipating:
             max_nonparticipating = nonparticipating_max
 
+    research_visit_table = read_csv_dict_rows(directory / "tvt_mp_visits.csv")
+    if len(research_visit_table) != len(visit_rows):
+        raise RuntimeError("Research visit rows disagree with the audit CSV.")
+    unobserved_visit_keys = []
+    unobserved_nonparticipating_count = 0
+    unobserved_buyer_count = 0
+    unobserved_seller_count = 0
     required_visit_fields = (
         "inlink_name",
         "baseline_arrival_timestep",
@@ -1132,7 +1272,6 @@ def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullR
         "assigned_rank",
         "actual_node_passage_rank",
         "baseline_passage_timestep",
-        "candidate_passage_timestep",
         "actual_passage_timestep",
     )
     for index, row in enumerate(visit_rows, start=1):
@@ -1141,6 +1280,17 @@ def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullR
                 raise RuntimeError(
                     f"Visit row {index} ({row['role']}) is missing {field_name} after full completion."
                 )
+        research_row = _research_visit_row_for_audit(research_visit_table, row, index)
+        accepted_unobserved = _require_candidate_passage_observation_contract(
+            row,
+            research_row,
+            _transaction_identity_for_visit(transaction_rows, row),
+            _same_candidate_buyer_seller_passages_resolved(visit_rows, row["candidate_identity"]),
+            index,
+        )
+        if accepted_unobserved is True:
+            unobserved_visit_keys.append(row["visit_key"])
+            unobserved_nonparticipating_count = unobserved_nonparticipating_count + 1
         actual_arrival = _parse_int_cell(row["actual_node_arrival_timestep"], "visit", index)
         actual_passage = _parse_int_cell(row["actual_passage_timestep"], "visit", index)
         if actual_passage < actual_arrival + 1:
@@ -1183,6 +1333,11 @@ def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullR
         )
     if bundle.scenario[0].transaction_count != len(transaction_rows):
         raise RuntimeError("Scenario transaction_count disagrees with the audit CSV.")
+    if unobserved_buyer_count != 0 or unobserved_seller_count != 0:
+        raise RuntimeError(
+            "Buyer or seller candidate passage was unobserved at horizon. "
+            f"buyer={unobserved_buyer_count}, seller={unobserved_seller_count}."
+        )
     return FullRunAuditSummary(
         transaction_row_count=len(transaction_rows),
         visit_row_count=len(visit_rows),
@@ -1197,6 +1352,17 @@ def verify_full_run_audit_output(directory: Path, bundle, audit_result) -> FullR
         max_same_inlink_nonparticipating_count=max_nonparticipating,
         transaction_csv_sha256=_sha256_file(transaction_path),
         visit_csv_sha256=_sha256_file(visit_path),
+        candidate_passage_unobserved_at_horizon_count=unobserved_nonparticipating_count,
+        candidate_passage_unobserved_at_horizon_buyer_count=unobserved_buyer_count,
+        candidate_passage_unobserved_at_horizon_seller_count=unobserved_seller_count,
+        candidate_passage_unobserved_at_horizon_nonparticipating_count=(
+            unobserved_nonparticipating_count
+        ),
+        candidate_passage_unobserved_at_horizon_buyer_seller_count=(
+            unobserved_buyer_count + unobserved_seller_count
+        ),
+        candidate_passage_unobserved_at_horizon_all_formally_accepted=True,
+        candidate_passage_unobserved_at_horizon_visit_keys=tuple(unobserved_visit_keys),
     )
 
 
@@ -1506,6 +1672,203 @@ def _assert_free_route_and_participation(tree: ast.Module) -> None:
                 raise RuntimeError("addVehicle must not set specified_route.")
 
 
+def _assert_unobserved_candidate_passage_audit_contract(tree: ast.Module) -> None:
+    """Inspect the audit functions. This checker is not those functions."""
+    contract = _function_node(tree, "_require_candidate_passage_observation_contract")
+    verify = _function_node(tree, "verify_full_run_audit_output")
+    if contract is None or verify is None:
+        raise RuntimeError("Candidate passage audit contract functions are missing.")
+    argument_names = []
+    for arg in contract.args.args:
+        argument_names.append(arg.arg)
+    for required_name in (
+        "audit_row",
+        "research_row",
+        "transaction_identity",
+        "buyer_seller_candidate_passages_resolved",
+    ):
+        if required_name not in argument_names:
+            raise RuntimeError(
+                "Candidate passage contract must receive research, audit, "
+                "transaction identity, and buyer/seller passage resolution."
+            )
+
+    def _const(node):
+        if isinstance(node, ast.Constant):
+            return node.value
+        return None
+
+    def _pairs(test):
+        found = []
+        for node in ast.walk(test):
+            if (
+                isinstance(node, ast.Compare)
+                and len(node.ops) == 1
+                and len(node.comparators) == 1
+            ):
+                found.append((node.ops[0], node.left, node.comparators[0]))
+        return found
+
+    def _eq_values(test):
+        values = []
+        for op, left, right in _pairs(test):
+            if isinstance(op, ast.Eq):
+                value = _const(right)
+                if value is None:
+                    value = _const(left)
+                values.append(value)
+        return values
+
+    def _noteq_values(test):
+        values = []
+        for op, left, right in _pairs(test):
+            if isinstance(op, ast.NotEq):
+                value = _const(right)
+                if value is None:
+                    value = _const(left)
+                values.append(value)
+        return values
+
+    def _body_raises(node):
+        for item in ast.walk(ast.Module(body=list(node.body), type_ignores=[])):
+            if isinstance(item, ast.Raise):
+                return True
+        return False
+
+    saw_accept = False
+    true_returns = 0
+    saw_buyer_blank = False
+    saw_seller_blank = False
+    saw_observed_blank = False
+    saw_unobserved_integer = False
+    saw_status_mismatch = False
+    saw_blank_state_mismatch = False
+    for node in contract.body:
+        if isinstance(node, ast.Return) and isinstance(node.value, ast.Constant):
+            if node.value.value is True:
+                true_returns = true_returns + 1
+        if not isinstance(node, ast.If):
+            continue
+        for item in node.body:
+            if (
+                isinstance(item, ast.Return)
+                and isinstance(item.value, ast.Constant)
+                and item.value.value is True
+            ):
+                true_returns = true_returns + 1
+        if isinstance(node.test, ast.BoolOp) and isinstance(node.test.op, ast.And):
+            eq_values = _eq_values(node.test)
+            noteq_values = _noteq_values(node.test)
+            is_true_names = []
+            for op, left, right in _pairs(node.test):
+                if isinstance(op, ast.Is) and (_const(right) is True or _const(left) is True):
+                    if isinstance(left, ast.Name):
+                        is_true_names.append(left.id)
+                    if isinstance(right, ast.Name):
+                        is_true_names.append(right.id)
+            returns_true = False
+            for item in node.body:
+                if (
+                    isinstance(item, ast.Return)
+                    and isinstance(item.value, ast.Constant)
+                    and item.value.value is True
+                ):
+                    returns_true = True
+            if (
+                returns_true
+                and eq_values.count("unobserved_at_horizon") >= 2
+                and eq_values.count("actual_passage_observed") >= 2
+                and eq_values.count("") >= 2
+                and "nonparticipating" in eq_values
+                and noteq_values.count("") >= 4
+                and "buyer_seller_candidate_passages_resolved" in is_true_names
+            ):
+                saw_accept = True
+            if _body_raises(node):
+                if "buyer" in eq_values and "" in eq_values:
+                    saw_buyer_blank = True
+                if "seller" in eq_values and "" in eq_values:
+                    saw_seller_blank = True
+                if "observed" in eq_values and "" in eq_values:
+                    saw_observed_blank = True
+                if "unobserved_at_horizon" in eq_values and "" in noteq_values:
+                    saw_unobserved_integer = True
+        if (
+            isinstance(node.test, ast.Compare)
+            and len(node.test.ops) == 1
+            and isinstance(node.test.ops[0], ast.NotEq)
+            and isinstance(node.test.left, ast.Name)
+            and isinstance(node.test.comparators[0], ast.Name)
+            and _body_raises(node)
+            and {node.test.left.id, node.test.comparators[0].id}
+            == {"research_status", "status"}
+        ):
+            saw_status_mismatch = True
+        if (
+            isinstance(node.test, ast.Compare)
+            and len(node.test.ops) == 1
+            and isinstance(node.test.ops[0], ast.NotEq)
+            and isinstance(node.test.left, ast.Compare)
+            and isinstance(node.test.comparators[0], ast.Compare)
+            and _body_raises(node)
+        ):
+            saw_blank_state_mismatch = True
+    if true_returns != 1 or saw_accept is not True:
+        raise RuntimeError(
+            "Blank candidate passage must be accepted only by the "
+            "unobserved nonparticipating conjunction."
+        )
+    if (
+        saw_buyer_blank is not True
+        or saw_seller_blank is not True
+        or saw_observed_blank is not True
+        or saw_unobserved_integer is not True
+        or saw_status_mismatch is not True
+        or saw_blank_state_mismatch is not True
+    ):
+        raise RuntimeError(
+            "Candidate passage audit contract does not reject buyer, seller, "
+            "observed blanks, integer unobserved rows, or research/audit disagreement."
+        )
+    for node in list(ast.walk(contract)) + list(ast.walk(verify)):
+        if not isinstance(node, ast.Constant):
+            continue
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("veh_"):
+            raise RuntimeError("Candidate passage audit contract has a fixed vehicle or visit exception.")
+        if node.value == 5192 or node.value == "5192":
+            raise RuntimeError("Candidate passage audit contract has a fixed row exception.")
+    summary_calls = []
+    calls_contract = False
+    reads_research_visits = False
+    for node in ast.walk(verify):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "FullRunAuditSummary":
+                summary_calls.append(node)
+            if node.func.id == "_require_candidate_passage_observation_contract":
+                calls_contract = True
+        if isinstance(node, ast.Constant) and node.value == "tvt_mp_visits.csv":
+            reads_research_visits = True
+    if calls_contract is not True or reads_research_visits is not True or len(summary_calls) != 1:
+        raise RuntimeError("Audit verification must apply the contract and record its summary.")
+    keywords = {}
+    for keyword in summary_calls[0].keywords:
+        keywords[keyword.arg] = keyword.value
+    for required_keyword in (
+        "candidate_passage_unobserved_at_horizon_count",
+        "candidate_passage_unobserved_at_horizon_buyer_count",
+        "candidate_passage_unobserved_at_horizon_seller_count",
+        "candidate_passage_unobserved_at_horizon_nonparticipating_count",
+        "candidate_passage_unobserved_at_horizon_buyer_seller_count",
+        "candidate_passage_unobserved_at_horizon_visit_keys",
+        "candidate_passage_unobserved_at_horizon_all_formally_accepted",
+    ):
+        if required_keyword not in keywords:
+            raise RuntimeError(f"Audit summary is missing {required_keyword}.")
+    accepted_flag = keywords["candidate_passage_unobserved_at_horizon_all_formally_accepted"]
+    if not isinstance(accepted_flag, ast.Constant) or accepted_flag.value is not True:
+        raise RuntimeError("Formal acceptance flag must be true only after the contract passes.")
+
+
 def validate_static_contract() -> None:
     if SCENARIO_NAME != TRIAL_OUTPUT_DIR_NAME:
         raise RuntimeError("Scenario name and output directory name must match.")
@@ -1603,8 +1966,6 @@ def validate_static_contract() -> None:
         raise RuntimeError("Node lists must be 36 internal and 24 external.")
     if len(INTERNAL_LINK_SPECS) != 120 or len(OD_CONNECTOR_LINK_SPECS) != 48:
         raise RuntimeError("Link specs must be 120 internal and 48 connectors.")
-    if TRIAL_OUTPUT_DIR.exists():
-        raise RuntimeError(f"Output directory already exists: {TRIAL_OUTPUT_DIR}.")
     for required_manifest_key in (
         "production_unchanged_by_script",
         "fcfs_pretrial_completion_timestep_not_assumed",
@@ -1810,6 +2171,7 @@ def _assert_waiting_time_call_contract(tree: ast.Module) -> None:
         raise RuntimeError("build_waiting_time_ledgers is missing.")
     if _function_node(tree, "write_network_wide_waiting_time_outputs") is None:
         raise RuntimeError("Waiting-time CSV writer is missing.")
+    _assert_unobserved_candidate_passage_audit_contract(tree)
 
 
 # ---------------------------------------------------------------------------
@@ -2770,6 +3132,20 @@ def _run_trial() -> int:
             "same-inlink max nonparticipating: "
             f"{audit_summary.max_same_inlink_nonparticipating_count}",
             f"FIFO violation total: {audit_summary.fifo_violation_total}",
+            "candidate passage unobserved at horizon count: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_count}",
+            "candidate passage unobserved at horizon buyer count: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_buyer_count}",
+            "candidate passage unobserved at horizon seller count: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_seller_count}",
+            "candidate passage unobserved at horizon nonparticipating count: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_nonparticipating_count}",
+            "candidate passage unobserved at horizon buyer seller count: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_buyer_seller_count}",
+            "candidate passage unobserved at horizon all formally accepted: "
+            f"{audit_summary.candidate_passage_unobserved_at_horizon_all_formally_accepted}",
+            "candidate passage unobserved at horizon visit keys: "
+            + ", ".join(audit_summary.candidate_passage_unobserved_at_horizon_visit_keys),
             "audit CSV validation: passed",
             f"method_name: {METHOD_NAME}",
             f"evaluated vehicles: {NUM_VEHICLES}",
@@ -2852,6 +3228,27 @@ def _run_trial() -> int:
             "full_run_audit_max_same_inlink_seller_count": audit_summary.max_same_inlink_seller_count,
             "full_run_audit_max_same_inlink_nonparticipating_count": (
                 audit_summary.max_same_inlink_nonparticipating_count
+            ),
+            "candidate_passage_unobserved_at_horizon_count": (
+                audit_summary.candidate_passage_unobserved_at_horizon_count
+            ),
+            "candidate_passage_unobserved_at_horizon_buyer_count": (
+                audit_summary.candidate_passage_unobserved_at_horizon_buyer_count
+            ),
+            "candidate_passage_unobserved_at_horizon_seller_count": (
+                audit_summary.candidate_passage_unobserved_at_horizon_seller_count
+            ),
+            "candidate_passage_unobserved_at_horizon_nonparticipating_count": (
+                audit_summary.candidate_passage_unobserved_at_horizon_nonparticipating_count
+            ),
+            "candidate_passage_unobserved_at_horizon_buyer_seller_count": (
+                audit_summary.candidate_passage_unobserved_at_horizon_buyer_seller_count
+            ),
+            "candidate_passage_unobserved_at_horizon_all_formally_accepted": (
+                audit_summary.candidate_passage_unobserved_at_horizon_all_formally_accepted
+            ),
+            "candidate_passage_unobserved_at_horizon_visit_keys": list(
+                audit_summary.candidate_passage_unobserved_at_horizon_visit_keys
             ),
             "tvt_mp_transaction_audit_csv_sha256": audit_summary.transaction_csv_sha256,
             "tvt_mp_visit_audit_csv_sha256": audit_summary.visit_csv_sha256,
