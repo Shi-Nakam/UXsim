@@ -6,6 +6,7 @@
 - **2026-11-14 追記（route-choice乱数原典監査完了）:** FCFS対TVT-MP **route-choice乱数対応**の原典監査結果、全体判定 **NOT_GUARANTEED_BY_CURRENT_CODE**、仮想World判定 **NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND**、**4方式共通seed/RNG基盤**方針の **最新正本**は **§32.17〜§32.19**。進捗の最新再開地点は **§21.9.20**。**§32.1〜§32.16** / **§21.9.19** は原典監査前の **歴史**。keyed randomization は **暫定分類2・未採用・未実装**。診断の安全性・結果不変性・必要情報取得を検証後に確定する。
 - **2026-11-14 追記（route-choice RNG診断の第一層・第二層反証完了）:** production変更なしの **route-choice RNG診断**を実装し、第一層と第二層の不変性反証が完了した。**最新正本**は **§32.20**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.21**。**§32.17〜§32.19** と **§21.9.20** は診断実装前の **歴史的記録**。**production seed/RNG改修は未着手**。**seed改善は未完成**。keyed randomization は **暫定分類2・未採用・未実装**。**次の直接作業**は、3,000台へ全面適用せず、限定した FCFS対TVT-MP route-choice RNG監査を設計すること。
 - **2026-12-01 最新参照:** clearance=1 の FCFS、TVT-MP nonparticipating 20%、50% Pattern A、50% Pattern B complement、80% complement-of-20 の確定設計、監査契約、横断結果、解釈規則の **最新正本**は **§32.35**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.36**。**§32.34** の「Pattern A 実行中、Pattern B 未実行、80% 未着手」と **§21.9.35** の同旨は、2026-11-29 時点の **歴史**である。clearance=0 の三方式比較は **§32.34** のまま有効。transaction 2,465 は clearance=0 の値であり、clearance=1・20% の 4,233 と混同しない。
+- **2026-12-02 最新参照:** 2,000 台・20% nonparticipating・clearance=1・traffic seed 0 の Top 1% 分析、3,000 台 Top 1% との方向性比較、局所正・最終悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 反復準備の **最新正本**は **§32.36**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.37**。**§32.32.7〜§32.32.8** の 3,000 台 Top 1% は引き続き有効。
 
 ## 1. 本文書の位置づけ
 
@@ -18975,3 +18976,114 @@ TVT-MP − FCFS は平均総旅行時間 −0.175 秒（saving 0.175 秒、約 0
 **現在地。** 実装、runner、監査契約、simulation output は、本節の執筆時点で未 commit、未 push である。文書反映のあと、差分確認、runner と文書の py_compile と static validation、既存 output の保全確認、commit 対象の確認が残る。Git 操作は利用者の Terminal で行う。Cursor は Git 操作をしない。次回は、文書差分の確認、py_compile と static validation、output 保全、commit 対象確認、利用者 Terminal での commit、commit 後確認、別指示での push、のあと次の研究作業を決める。本節の作成では production、runner、output、CSV、JSON、他文書、Git index を変更していない。
 
 **検索語:** clearance=1参加率系列、nonparticipating 20%、50% Pattern A、50% Pattern B complement、80% complement-of-20、完全補集合、sample 2400なし、transaction 4233、transaction 2465はclearance=0、4.961%、4.341%、4.410%、4.286%、unobserved_at_horizon、veh_1551:6、audit-fix rerun、candidate passage空欄の正式許容、buyer seller空欄は拒否、economically feasible、ex-post infeasible、buyer satisfaction、seller satisfaction、AWT、AWWT、vehicle_countで除算、VOT合計で除算しない、AWWT−AWT、上位3台、上位10台、条件付きbaseline、baseline_minus_actual_passage_seconds、局所純効果135秒、FCFS比1567秒、20% < 50%B < 50%A < FCFS < 80%、80%対FCFS 5.292秒悪化、固定600台、固定2400台、97.143秒、99.902秒、104.298秒、取引密度、98.833%、80.500%、取引なし28から117、全体gap +1.624105、上位3台除外で−31.444、VOT上位10台、FCFS 522.4秒、80% 393.1秒、正規化route 3/10、フリーライディング仮説、参加密度、強い混雑、BATCH優位を断定しない、最適参加率未確定、連続反応曲線未確定、単一seed
+
+## 32.36 2,000台 clearance=1 Top1%分析、悪化6台、route_conditional最小旅行時間、traffic seed反復（2026-12-02）
+
+本節は、6×6・**2,000 台**・nonparticipating **20%**（400／1,600）・**clearance timesteps 1**・**traffic seed 0**・demand seed 42・VOT seed 1・nonparticipation seed 3・departure T=0..999 における、participating の **VOT Top 1%** 事後分析、3,000 台 Top 1% との**方向性**比較、局所正・最終悪化 6 台の分解、および production 指標 `route_conditional_minimum_trip_time_s` の定義確認を記録する。さらに **traffic seed 0〜4** の反復 runner 準備と現在地を記す。単一 seed（現状 seed 0）の観察であり、混雑度・需要の因果効果ではない。3,000 台の数値正本は **§32.32.7〜§32.32.8** のまま維持する。本節の作成では production、runner（seed 0 既存を除く新規 8 本は別作業で追加済みだが本節では再実行しない）、formal trial output、analysis output、Git を変更していない。
+
+### 32.36.1 共通条件と正式データ源
+
+**正式 trial（traffic seed 0）。** FCFS は `research_outputs/trial/fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_departure_999_seed_0_demand_seed_42_vot_seed_1_cohort_seed_3`。TVT-MP は `research_outputs/trial/tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_departure_999_seed_0_demand_seed_42_vot_seed_1_nonparticipation_seed_3`。runner は `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng.py` と `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng.py` である。Vehicle plan、OD、departure、true VOT、参加 1,600／非参加 400 は demand seed 42、VOT seed 1、nonparticipation seed 3 で固定する。**traffic seed** は `World.random_seed`（FCFS は `RANDOM_SEED`、TVT-MP は `TRAFFIC_SEED`）のみが経路選択などシミュレーション乱数に入る。
+
+**分析スクリプト（読取り参照のみ）。** Top 1% 集計・2k/3k 比較は `research_scripts/analyze_fcfs_tvt_mp_2000_vs_3000_high_vot_top_1_percent.py`、混雑スクリーニングは `research_scripts/analyze_fcfs_tvt_mp_2000_vehicle_clearance_1_congestion_screening.py`、局所正・最終悪化 6 台は `research_scripts/analyze_tvt_mp_2000_top1_local_positive_final_worsened_causes.py` である。出力はそれぞれ `research_outputs/analysis/` 配下の対応 directory である。本節はそれらの数値を研究記録へ転記する。
+
+**Top 1% 選定規則（2,000 台）。** **participating のみ**を母集団とする。`true_vot_per_second` について `numpy.percentile(..., 99)` を閾値とし、閾値以上の全車を包含する（同値タイは全員含む）。2,000 台 seed 0 では **N = 16**、閾値は分析出力 `vot_top_group_comparison.csv` に記録される。これは 3,000 台公式分析の Top 1%（N = 24）とは**集合が一致しない**。
+
+### 32.36.2 2,000 台 traffic seed 0・Top 1%（N = 16）
+
+| 項目 | 値 |
+|---|---:|
+| N | 16 |
+| FCFS 平均総旅行時間 | 224.75 s |
+| TVT-MP 平均総旅行時間 | 189.1875 s |
+| 平均最終短縮（FCFS − TVT） | 35.5625 s |
+| 最終短縮の中央値 | 8.0 s |
+| 改善／不変／悪化 | 9／1／6 |
+| buyer 経験率 | 100% |
+| seller 経験率 | 0% |
+| buyer-only | 16 |
+| 平均局所短縮（条件付き baseline 差） | 13.0625 s |
+| 局所正 | 16／16 |
+| 局所・最終符号一致 | 9／16 |
+| 局所正・最終悪化 | 6／16 |
+| 平均支払 | 8.731208685408 円 |
+| 平均正味受取 | −8.731208685408 円 |
+| 同経路（route audit 比較） | 7 |
+| 異経路 | 9 |
+
+**読み方。** 2,000 台・中程度の混雑においても、Top 1% 16 台は全車 buyer 側取引経験であり、局所短縮は全員正である。一方、局所正でも最終旅行が FCFS より悪化するのが 6／16 台あり、局所・最終符号一致は 9／16 にとどまる。**「中混雑の 2,000 台では局所短縮が総旅行時間へより素直に残る」**とは、この seed 0 単発では確認できなかった。ただし **単一 seed の方向性確認**であり、需要 2,000 台と 3,000 台の混雑度差の因果効果とは書かない。FCFS と TVT-MP で乱数消費順が異なることによる **seed 交絡**の可能性は **§32.17** 以降の整理どおり残る。
+
+### 32.36.3 3,000 台 Top 1%（N = 24）との方向性比較
+
+**条件。** 3,000 台・20% nonparticipating・clearance=1・traffic seed 0。正本数値は **§32.32.7**。分析は同一スクリプト `analyze_fcfs_tvt_mp_2000_vs_3000_high_vot_top_1_percent.py` による。
+
+| 項目 | 3,000 台 Top 1% |
+|---|---:|
+| N | 24 |
+| 平均最終短縮 | 129.375 s |
+| 中央値 | 38.5 s |
+| 改善／悪化 | 19／5 |
+| buyer 経験率 | 100% |
+| seller 経験率 | 20.8%（5 台） |
+| 局所・最終符号一致 | 19／24 |
+
+**比較の制約。** 2k と 3k で **Top 1% の車両集合は一致しない**（母集団サイズ、VOT 分布、パーセンタイル閾値が異なる）。したがって平均最終短縮や悪化台数の差から **混雑度の因果効果**を主張しない。記録できるのは、同一選定規則・同一 seed 契約のもとで、3k 側がより大きな平均最終短縮とより高い局所・最終符号一致率を示した**方向性**のみである。
+
+### 32.36.4 Top 1%・局所正・最終悪化 6 台（traffic seed 0）
+
+**抽出条件。** participating Top 1% のうち、局所短縮 > 0 かつ最終短縮（FCFS 比）< 0。
+
+**対象車両。** `veh_273`、`veh_1947`、`veh_1503`、`veh_1823`、`veh_1705`、`veh_1274`。
+
+**監査・取引可能性。** 6 台とも、TVT-MP 正式出力において **unobserved_at_horizon = 0**、**ex-post infeasible = 0**（当該 run の transaction／Visit 監査上、horizon 未観測や ex-post 不可として分類された件に該当しない）。
+
+**待ち時間分解（方式間差分）。** 各車について、FCFS と TVT-MP の正式 `network_wide_waiting_time_vehicles.csv` を用いる。**route_conditional_minimum_trip_time_s の差 = 0**、**detour_time_s の差 = 0**、最終悪化量は **od_based_waiting_time_s（≈ route-conditional waiting）の増分と一致**する。すなわち、この 6 台では観測された悪化は **waiting 増加として記録された**。
+
+**経路。** 6 台のうち FCFS と TVT で **route_audit_identity が一致しない**のが 4 台ある。悪化の説明に用いた分解上、**route_conditional_minimum の方式間差は 0** であるが、これは **経路変更が悪化原因ではない**という意味ではない（後述 **§32.36.5**）。
+
+**因果機序の未確定。** 現行 formal output には **FCFS と TVT の対応 Link 通過時系列**（queue 長、通過順、逐次 arrival）が保存されていない。したがって次は **特定不能**として記録する。
+
+- queue のどこで待ちが増えたか
+- 順位・clearance 通過順の変化
+- 経路変更そのものが下流 waiting を変えたか
+- 早着・合流による混雑流入
+
+**将来必要な trace。** Visit／transaction と整合する **Node または Link 単位の arrival 時系列**、可能なら FCFS 並行 World との **同一 physical route key 上の waiting 積算**、route 分岐時点の **traffic 状態スナップショット**。診断 runner を増やす場合は既存 formal output を上書きしない別 directory とする。
+
+### 32.36.5 `route_conditional_minimum_trip_time_s` の production 定義
+
+**正本コード。** `uxsim/network_wide_waiting_time_evaluation.py`。モジュール冒頭および `VehicleWaitingTimeRecord` 組み立て（`evaluate_network_wide_waiting_time`）が正とする。
+
+**意味。** **当該 run・当該方式**において、その車が **実際に走行した link 列**を、待ちなし・単車・無干渉の **reference replay** したときの旅行時間（`reference_minimum_trip_timesteps × DELTAT`）。`route_conditional_minimum_trip_time_s` プロパティは内部 `minimum_trip_time_s` と同一である。
+
+**これは次ではない。**
+
+- **route identity 判定**（link 名列の一致は `route_audit_identity` 等で別途行う）
+- **OD 間理論最短自由流**（それは `od_minimum_free_flow_trip_time_s` と OD reference replay）
+- **FCFS と TVT の経路を直接比較する横断指標**（各方式ごとに実走行ルート条件の reference が別々に計算される）
+
+**恒等関係（各 run 内）。** `od_based_waiting = route_conditional_waiting + detour`。**detour = route_conditional_minimum − od_minimum**。両方式で detour が 0 なら、その run 内では実走行ルート reference が OD 最短 reference と同長である。
+
+**悪化 6 台への含意。** 方式間で **route_conditional_minimum の差が 0** であることは、**最終悪化の数値分解上、自由流 reference 差は寄与しない**ことを示す。**ただし** FCFS と TVT で link 列が異なることがあり得るにもかかわらず reference 秒数が一致しうる（`physical_route_key` は link 名を含まない、同一 length／u 列の別名経路など）。**「経路変更が悪化原因ではない」**とは結論しない。経路変更は **waiting・queue・下流状態**を変え得るが、その効果は **od_based_waiting** に残り、reference 最小旅行時間差には現れない場合がある。
+
+### 32.36.6 traffic seed 0〜4 反復（2,000 台）
+
+**固定。** vehicle_count = 2000、clearance = 1、demand_seed = 42、vot_seed = 1、nonparticipation_seed = 3、network、TVT-MP 設定一式、departure T=0..999。
+
+**変更。** **traffic seed のみ**（0、1、2、3、4）。
+
+**目的。** Top 1% 車両が FCFS 比で改善する傾向が、**traffic 変動**（経路選択乱数の反復）下でも再現されるかを見る。単一 seed 0 の Top 1% 結果の頑健性確認であり、30 反復本番の代替ではない。
+
+**runner（既存 seed 0 は変更なし）。** seed 1〜4 用に FCFS・TVT-MP 各 4 本、計 8 本の別ファイル runner を追加済み（`run_*_2000_vehicle_clearance_1_common_seed_rng_traffic_seed_{1..4}.py`）。scenario 名は `departure_999_seed_{k}_...`、出力は `research_outputs/trial/<SCENARIO_NAME>/`。既存 seed 0 directory は `_refuse_existing_output_directory` により上書きしない。
+
+**現在地（2026-12-02）。** **traffic seed 1 の FCFS 完了**。**TVT-MP traffic seed 1 は実行開始段階**（利用者 Terminal 上の進行状況。本節では simulation を実行していない）。
+
+**推奨ペア順。** 各 k について FCFS seed k → TVT-MP seed k。vehicle plan は traffic seed に依らず同一（demand 固定）。
+
+### 32.36.7 断定しないことと次の研究作業
+
+**断定しないこと。** 2,000 台が 3,000 台より Top 1% で「良い」混雑条件であること、6 台悪化の単一物理原因、route_conditional_minimum 一致が経路同値を意味すること、traffic seed 1 台の結果の一般化、参加率 20% の因果。
+
+**次の研究作業。** traffic seed 1〜4 の TVT-MP 完走と FCFS ペア完走、5 seed 横断の Top 1% 再集計（新規 analysis スクリプトは別判断）、必要なら Link 時系列 trace の設計。**Git commit／push は利用者 Terminal**。
+
+**検索語:** 2000台、20% nonparticipating、clearance=1、traffic seed 0、Top 1% N=16、平均最終短縮35.5625、局所正16、局所正最終悪化6、veh_273、route_conditional_minimum、reference replay、detour 0、waiting増加、3k Top 1% N=24、129.375、集合不一致、混雑度因果ではない、traffic seed 1〜4、runner traffic_seed、§32.36

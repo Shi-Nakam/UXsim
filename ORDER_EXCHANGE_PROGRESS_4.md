@@ -23,6 +23,7 @@
 - **2026-11-14 追記（route-choice乱数原典監査完了）:** 全体判定 **NOT_GUARANTEED_BY_CURRENT_CODE**、仮想World **NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND**、keyed randomization **暫定分類2**、**4方式共通seed/RNG基盤**の **最新再開地点**は **§21.9.20**。**詳細正本**は **§32.17〜§32.19**。**次の利用者判断**は、production変更なしの最小診断を先に行うか、共通基盤の詳細設計を先に行うか。**§21.9.19** は原典監査前の **歴史**。
 - **2026-11-14 追記（route-choice RNG診断の第一層・第二層反証完了）:** production変更なしの **route-choice RNG診断**を実装し、第一層と第二層の不変性反証が完了した。**最新再開地点**は **§21.9.21**。**詳細正本**は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.20**。**§21.9.20** と **§32.17〜§32.19** は診断実装前の **歴史**。**production seed/RNG改修は未着手**。**seed改善は未完成**。keyed randomization は **暫定分類2・未採用・未実装**。**次作業**は、限定した 3,000台 FCFS対TVT-MP route-choice RNG監査の設計。
 - **2026-12-01 最新参照:** clearance=1 の 20%／50% Pattern A／50% Pattern B／80% complement-of-20 の完走・監査・横断比較の **最新再開地点**は **§21.9.36**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.35**。**§21.9.35** の「Pattern A実行中、Pattern B未実行、80%未着手」は 2026-11-29 時点の **歴史**。文献調査の再開地点は **§22** のままである。transaction 2,465 は clearance=0、clearance=1・20% は 4,233。
+- **2026-12-02 最新参照:** 2,000 台 clearance=1 Top 1% 分析、悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 runner 準備の **最新再開地点**は **§21.9.37**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.36**。
 
 **検索語:** ORDER_EXCHANGE_PROGRESS_4、進捗第4巻、TVT-MP、横並び表示、事後分析、監査出力、full-run audit helper、nonparticipating 20％、全車完走、交通解消、3,000台、T=999、departure-end、4交差点、T=382、初回Actual arrival、Actual arrival上書き、Baseline arrival一致、first divergenceなし、T=402、一時skip、clearance、C順位183、Actual通過順位177、selected=False、baseline fallback、leading nonparticipating、順位確定源、完了、最新再開地点、Git対象、commit、push、TVT-MP clearance=0、transaction 2421、Visit 5457、AWT 21.676、AWWT 20.427812923323355、Top 1%、buyer局所効果、nonparticipating 600台、30反復、最初の経路分岐、keyed randomization、暫定分類2、原典監査、§21.9.19、§32、NOT_GUARANTEED_BY_CURRENT_CODE、NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND、4方式共通seed/RNG基盤、§21.9.20、§32.17。
 
@@ -3086,6 +3087,20 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 - 本項の作成では production、runner、test、simulation output、CSV、JSON、正本以外の文書、Git index を変更していない。simulation、test、py_compile、static validation、Git 操作は実行していない。
 
 **検索語:** 21.9.36、clearance=1完走、50% Pattern A受入れ、50% Pattern B audit-fix rerun、veh_1551:6、80% complement-of-20受入れ、transaction 4233、transaction 490、20% < 50%B < 50%A < FCFS < 80%、5.292秒悪化、固定600、固定2400、97.143、104.298、全体gap +1.624105、VOT上位10台 393.1秒、正規化route 3/10、未commit、利用者Terminalでcommit、§32.35
+
+#### 21.9.37 2,000台 Top1%分析、悪化6台、route_conditional定義、traffic seed反復（2026-12-02）
+
+- **位置:** 本項が、2,000 台・20% nonparticipating・clearance=1 の Top 1% 事後分析と traffic seed 反復の最新再開地点である。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.36**。**§21.9.36**／**§32.35**（3,000 台参加率系列）は維持する。3,000 台 Top 1% 数値は **§21.9.31**／**§32.32.7〜§32.32.8**。
+- **実施（記録・読取りのみ）:** traffic seed 0 正式 output に対する Top 1% 分析（2k）、3k Top 1% との方向性比較、局所正・最終悪化 6 台の原因スクリーニング、`route_conditional_minimum_trip_time_s` の production 定義確認、traffic seed 1〜4 用 runner 8 本の新規作成と static validation、研究メモ本反映。production、既存 runner（seed 0）、formal trial output、既存 analysis output は変更していない。simulation は本項では実行していない。
+- **2k Top 1%（seed 0, N=16）:** 選定は participating・`true_vot_per_second`・percentile(99) 以上全員包含。FCFS 平均総旅行 224.75 s、TVT 189.1875 s、平均最終短縮 35.5625 s、中央値 8.0 s、改善 9・不変 1・悪化 6。buyer 経験 100%、seller 0%、buyer-only 16。平均局所短縮 13.0625 s、局所正 16/16、局所・最終符号一致 9/16、局所正・最終悪化 6/16。平均支払 8.731208685408 円、平均正味受取 −8.731208685408 円。同経路 7・異経路 9。**中混雑 2k で局所が最終へ素直に残るとは seed 0 では確認できなかった。** 単一 seed・因果ではない。
+- **3k Top 1% 方向性（N=24, 参照）:** 平均最終短縮 129.375 s、中央値 38.5 s、改善 19・悪化 5、buyer 100%、seller 20.8%（5 台）、局所・最終符号一致 19/24。**Top 1% 集合は 2k と一致しない。混雑度の因果を主張しない。**
+- **悪化 6 台:** `veh_273`, `veh_1947`, `veh_1503`, `veh_1823`, `veh_1705`, `veh_1274`。unobserved_at_horizon 0、ex-post infeasible 0。方式間 **route_conditional_minimum 差 0**、**detour 差 0**、悪化 = **waiting 増**。異経路 4 台あり。**Link 時系列が無く queue／順位／経路影響／早着流入の直接原因は未確定。**
+- **route_conditional_minimum:** 正本 `uxsim/network_wide_waiting_time_evaluation.py`。実走行 link 列の無干渉 reference replay 秒数。**route identity・OD 最短・FCFS/TVT 経路比較指標ではない。** rc_min 差 0 は自由流寄与なしの分解であり、**経路変更が原因でない**とは書かない。
+- **traffic seed 反復:** 固定 demand 42、vot 1、nonparticipation 3、traffic 0〜4。runner 8 本（seed 1〜4 FCFS/TVT）作成・static validation 済み。**現在地: seed 1 FCFS 完了、TVT seed 1 実行開始段階。**
+- **次の作業:** 1. TVT-MP traffic seed 1 完走と監査。2. seed 1 ペアでの Top 1% 再確認（任意）。3. seed 2〜4 の FCFS→TVT 順次実行。4. 5 seed 横断集計用 analysis の要否判断。5. 悪化 trace が必要なら別診断設計。6. 本項・**§32.36** の利用者確認。7. 文書 commit は利用者 Terminal。Git は Cursor から行わない。
+- 本項の作成では production、runner（seed 0 既存）、simulation output、analysis output、CSV、JSON、Git index を変更していない。
+
+**検索語:** 21.9.37、2000台 Top 1%、N=16、35.5625、局所正最終悪化6、route_conditional_minimum、traffic seed 1 FCFS完了、TVT seed1実行中、§32.36、runner traffic_seed_1
 
 ## 22. Schepperle・Böhm追加原文・PEXIC第二段階適用・正式再採点の完了（2026-11-27）
 
