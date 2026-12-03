@@ -24,6 +24,7 @@
 - **2026-11-14 追記（route-choice RNG診断の第一層・第二層反証完了）:** production変更なしの **route-choice RNG診断**を実装し、第一層と第二層の不変性反証が完了した。**最新再開地点**は **§21.9.21**。**詳細正本**は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.20**。**§21.9.20** と **§32.17〜§32.19** は診断実装前の **歴史**。**production seed/RNG改修は未着手**。**seed改善は未完成**。keyed randomization は **暫定分類2・未採用・未実装**。**次作業**は、限定した 3,000台 FCFS対TVT-MP route-choice RNG監査の設計。
 - **2026-12-01 最新参照:** clearance=1 の 20%／50% Pattern A／50% Pattern B／80% complement-of-20 の完走・監査・横断比較の **最新再開地点**は **§21.9.36**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.35**。**§21.9.35** の「Pattern A実行中、Pattern B未実行、80%未着手」は 2026-11-29 時点の **歴史**。文献調査の再開地点は **§22** のままである。transaction 2,465 は clearance=0、clearance=1・20% は 4,233。
 - **2026-12-02 最新参照:** 2,000 台 clearance=1 Top 1% 分析、悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 runner 準備の **最新再開地点**は **§21.9.37**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.36**。
+- **2026-12-03 追記（未コミット保留）:** `route_choice_rng_diagnostic.py` 保留差分の調査記録は **§21.9.38**。詳細正本は **§32.37**。
 
 **検索語:** ORDER_EXCHANGE_PROGRESS_4、進捗第4巻、TVT-MP、横並び表示、事後分析、監査出力、full-run audit helper、nonparticipating 20％、全車完走、交通解消、3,000台、T=999、departure-end、4交差点、T=382、初回Actual arrival、Actual arrival上書き、Baseline arrival一致、first divergenceなし、T=402、一時skip、clearance、C順位183、Actual通過順位177、selected=False、baseline fallback、leading nonparticipating、順位確定源、完了、最新再開地点、Git対象、commit、push、TVT-MP clearance=0、transaction 2421、Visit 5457、AWT 21.676、AWWT 20.427812923323355、Top 1%、buyer局所効果、nonparticipating 600台、30反復、最初の経路分岐、keyed randomization、暫定分類2、原典監査、§21.9.19、§32、NOT_GUARANTEED_BY_CURRENT_CODE、NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND、4方式共通seed/RNG基盤、§21.9.20、§32.17。
 
@@ -3101,6 +3102,19 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 - 本項の作成では production、runner（seed 0 既存）、simulation output、analysis output、CSV、JSON、Git index を変更していない。
 
 **検索語:** 21.9.37、2000台 Top 1%、N=16、35.5625、局所正最終悪化6、route_conditional_minimum、traffic seed 1 FCFS完了、TVT seed1実行中、§32.36、runner traffic_seed_1
+
+#### 21.9.38 未コミット保留 route_choice_rng_diagnostic.py の調査（2026-12-03）
+
+- `research_scripts/route_choice_rng_diagnostic.py` の **未コミット保留**差分を調査した（git diff stat: **301 additions, 11 deletions**）。コメントのみではなく、`target_vehicle_names`、`maximum_recorded_events`、`route_choice_diagnostic_filter_summary` 等の **実装変更**。
+- **buyer_only_worsened_17** 系 **route-choice RNG** 診断の **target filter** 追加の可能性が高い。関連: `run_route_choice_rng_diagnostic_target_filter_invariance.py`、FCFS／TVT buyer_only_worsened_17 診断 runner。
+- Top 1%・`route_conditional_minimum`・traffic-seed 0〜4 反復とは無関係のため、コミット **`0d9d106`** には含めなかった。
+- **破棄せず保留。** 正体不明ではなく **2026-11-14 route-choice RNG 診断系の未コミット保留変更**として扱う。追跡済み最終コミットは **`4bc431932ed5158f386be7c0a5bbf8b1fafd3e55`**。
+- 詳細・再評価タイミングは `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.37**（見出し: 未コミットファイル route_choice_rng_diagnostic.py の保留判断）。
+- 本項の作成では production、research script、test、Git、output を変更していない。
+
+**注記:** 本項は **2026-12-03 調査時点**の解釈であり、未コミット差分作成当時の **一次記録ではない**。詳細は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.37** を参照。
+
+**検索語:** 21.9.38、未コミット、保留、route_choice_rng_diagnostic.py、target_vehicle_names、maximum_recorded_events、buyer_only_worsened_17、route-choice RNG、target filter、0d9d106、§32.37
 
 ## 22. Schepperle・Böhm追加原文・PEXIC第二段階適用・正式再採点の完了（2026-11-27）
 

@@ -7,6 +7,7 @@
 - **2026-11-14 追記（route-choice RNG診断の第一層・第二層反証完了）:** production変更なしの **route-choice RNG診断**を実装し、第一層と第二層の不変性反証が完了した。**最新正本**は **§32.20**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.21**。**§32.17〜§32.19** と **§21.9.20** は診断実装前の **歴史的記録**。**production seed/RNG改修は未着手**。**seed改善は未完成**。keyed randomization は **暫定分類2・未採用・未実装**。**次の直接作業**は、3,000台へ全面適用せず、限定した FCFS対TVT-MP route-choice RNG監査を設計すること。
 - **2026-12-01 最新参照:** clearance=1 の FCFS、TVT-MP nonparticipating 20%、50% Pattern A、50% Pattern B complement、80% complement-of-20 の確定設計、監査契約、横断結果、解釈規則の **最新正本**は **§32.35**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.36**。**§32.34** の「Pattern A 実行中、Pattern B 未実行、80% 未着手」と **§21.9.35** の同旨は、2026-11-29 時点の **歴史**である。clearance=0 の三方式比較は **§32.34** のまま有効。transaction 2,465 は clearance=0 の値であり、clearance=1・20% の 4,233 と混同しない。
 - **2026-12-02 最新参照:** 2,000 台・20% nonparticipating・clearance=1・traffic seed 0 の Top 1% 分析、3,000 台 Top 1% との方向性比較、局所正・最終悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 反復準備の **最新正本**は **§32.36**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.37**。**§32.32.7〜§32.32.8** の 3,000 台 Top 1% は引き続き有効。
+- **2026-12-03 追記（未コミット保留）:** `research_scripts/route_choice_rng_diagnostic.py` の作業ツリー差分の正体と保留判断の **正本**は **§32.37**。進捗は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.38**。2,000 台 Top 1%・traffic seed 反復の再開地点は **§32.36**／**§21.9.37** のまま。
 
 ## 1. 本文書の位置づけ
 
@@ -19087,3 +19088,81 @@ TVT-MP − FCFS は平均総旅行時間 −0.175 秒（saving 0.175 秒、約 0
 **次の研究作業。** traffic seed 1〜4 の TVT-MP 完走と FCFS ペア完走、5 seed 横断の Top 1% 再集計（新規 analysis スクリプトは別判断）、必要なら Link 時系列 trace の設計。**Git commit／push は利用者 Terminal**。
 
 **検索語:** 2000台、20% nonparticipating、clearance=1、traffic seed 0、Top 1% N=16、平均最終短縮35.5625、局所正16、局所正最終悪化6、veh_273、route_conditional_minimum、reference replay、detour 0、waiting増加、3k Top 1% N=24、129.375、集合不一致、混雑度因果ではない、traffic seed 1〜4、runner traffic_seed、§32.36
+
+## 32.37 route-choice RNG：未コミット保留 route_choice_rng_diagnostic.py（2026-12-03）
+
+本節は、`research_scripts/route_choice_rng_diagnostic.py` の **未コミット・保留**中の作業ツリー変更について、将来の route-choice RNG 系再調査で同じ確認を繰り返さないための記録である。本節の執筆では production、research script、test、Git（commit／push／reset）、runner、formal output を変更していない。
+
+### 未コミットファイル route_choice_rng_diagnostic.py の保留判断（2026-12-03）
+
+**調査対象。** `research_scripts/route_choice_rng_diagnostic.py` の未コミット差分。
+
+**確認時点の git diff stat（利用者調査）。** **301 additions**、**11 deletions**。
+
+**確認結果（実装差分の性質）。** 単なるコメント追加ではない。少なくとも次を含む **実装変更**である。
+
+- `target_vehicle_names`（特定車両のみ route-choice draw を記録するフィルタ）
+- `maximum_recorded_events`（記録件数上限、超過時 `RuntimeError`）
+- `route_choice_diagnostic_filter_summary`（フィルタ設定の要約）
+
+**関連 runner（読取り参照）。**
+
+- `research_scripts/run_route_choice_rng_diagnostic_target_filter_invariance.py`
+- `research_scripts/run_fcfs_6x6_grid_3000_vehicle_buyer_only_worsened_17_route_choice_rng_diagnostic.py`
+- `research_scripts/run_tvt_mp_6x6_grid_3000_vehicle_buyer_only_worsened_17_route_choice_rng_diagnostic.py`
+
+**内容からの分類（確定ではなく高い可能性）。** **buyer_only_worsened_17** 系 **route-choice RNG 診断**における、**対象車両限定記録（target filter）** 機能の拡張である可能性が高い。invariance 用の `run_route_choice_rng_diagnostic_target_filter_invariance.py` は、このフィルタが観測結果・件数上限を壊さないことを確認する位置づけと読める。
+
+**追跡済みファイルの git 履歴（利用者確認）。**
+
+```
+git log --follow -- research_scripts/route_choice_rng_diagnostic.py
+```
+
+最終コミット（当該ファイル）: **`4bc431932ed5158f386be7c0a5bbf8b1fafd3e55`**
+
+コミットメッセージ: `implement and document route-choice RNG diagnostics without seed changes and verify observation preserves small-network and 12-vehicle TVT-MP results across baseline-Candidate World copies`
+
+**既存正本との関係（歴史として維持）。**
+
+- route-choice RNG 診断の第一層・第二層不変性: **§32.20**、進捗 **§21.9.21**
+- 旧診断と keyed route choice の非互換、改修後受入れ根拠からの除外: **§32.31.4**（`origin draws 0` 等）
+- 共通 seed 受入れ時に「今回の成果へ含めない」作業ツリー変更としての言及: **§32.31** 付近
+
+今回の未コミット差分は、上記 **4bc43193** 以降の **保留中の追加作業**として解釈する。正体不明の孤立コードとして扱わない。
+
+**今回のスコープとの無関係（コミット判断）。** 次の作業線とは **無関係**であるため、利用者コミット **`0d9d106`** には **含めなかった**。
+
+- 2,000 台 Top 1% 分析（**§32.36**）
+- `route_conditional_minimum_trip_time_s` 定義監査（**§32.36.5**）
+- traffic seed 0〜4 反復 runner と trial（**§32.36.6**）
+
+**現時点の扱い。**
+
+- **破棄しない。** 作業ツリーに **保留**のまま残す。
+- **「正体不明コード」ではない。** **2026-11-14 前後の route-choice RNG 診断系統の未コミット保留変更**として記録する。
+
+**将来の再評価タイミング。** 次を再開するときに、コミット・整理・invariance 再実行の要否を判断する。
+
+- buyer_only_worsened 系診断（FCFS／TVT-MP 17 台 runner）
+- route divergence 診断
+- route-choice RNG 診断全般（**§32.20** 以降の設計・production keyed RNG との整合）
+
+### 本節の位置付けと不確実性
+
+本節は **2026-12-03 時点**で実施した次の **調査結果**に基づく記録である。未コミット差分が作成された当時の **一次記録ではない**。
+
+- `git diff` および `git diff stat`
+- `git log`（当該ファイルの追跡履歴）
+- 関連 runner の確認（ファイル名・参照関係の読取り）
+- 既存正本（**§32.20**、**§32.31** 付近等）の読取り
+
+**事実（調査時点で確認した範囲）。** 作業ツリーに未コミット差分が存在し、diff stat が 301 additions・11 deletions であること。差分に `target_vehicle_names`、`maximum_recorded_events`、`route_choice_diagnostic_filter_summary` 等の実装が含まれること。追跡済み履歴上の当該ファイル最終コミットが `4bc43193` であること。関連 runner が上記 3 本存在すること。
+
+**推測（調査時点で最も整合的と判断した解釈）。** 差分が **buyer_only_worsened_17** 系 **route-choice RNG 診断**における **target filter** 拡張である可能性。差分が **2026-11-14 前後の route-choice RNG 診断系統**の作業の延長である可能性。いずれも関連 runner・既存正本・コミットメッセージとの **整合に基づく推定**であり、作成者メモや当時の commit により **確定した事実ではない**。
+
+将来の追加調査（差分の作者確認、invariance runner の実行記録、 buyer_only_worsened_17 診断との接続テスト等）により、上記推定は **修正されうる**。
+
+本節は、未コミット差分の **成立過程を確定した記録**ではなく、**2026-12-03 時点の調査結果および解釈記録**として扱う。
+
+**検索語:** 未コミット、保留、route_choice_rng_diagnostic.py、target_vehicle_names、maximum_recorded_events、route_choice_diagnostic_filter_summary、target filter、buyer_only_worsened_17、route-choice RNG、4bc43193、0d9d106、§32.37、invariance、run_route_choice_rng_diagnostic_target_filter_invariance
