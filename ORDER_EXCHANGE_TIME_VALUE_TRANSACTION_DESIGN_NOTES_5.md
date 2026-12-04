@@ -7,7 +7,8 @@
 - **2026-11-14 追記（route-choice RNG診断の第一層・第二層反証完了）:** production変更なしの **route-choice RNG診断**を実装し、第一層と第二層の不変性反証が完了した。**最新正本**は **§32.20**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.21**。**§32.17〜§32.19** と **§21.9.20** は診断実装前の **歴史的記録**。**production seed/RNG改修は未着手**。**seed改善は未完成**。keyed randomization は **暫定分類2・未採用・未実装**。**次の直接作業**は、3,000台へ全面適用せず、限定した FCFS対TVT-MP route-choice RNG監査を設計すること。
 - **2026-12-01 最新参照:** clearance=1 の FCFS、TVT-MP nonparticipating 20%、50% Pattern A、50% Pattern B complement、80% complement-of-20 の確定設計、監査契約、横断結果、解釈規則の **最新正本**は **§32.35**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.36**。**§32.34** の「Pattern A 実行中、Pattern B 未実行、80% 未着手」と **§21.9.35** の同旨は、2026-11-29 時点の **歴史**である。clearance=0 の三方式比較は **§32.34** のまま有効。transaction 2,465 は clearance=0 の値であり、clearance=1・20% の 4,233 と混同しない。
 - **2026-12-02 最新参照:** 2,000 台・20% nonparticipating・clearance=1・traffic seed 0 の Top 1% 分析、3,000 台 Top 1% との方向性比較、局所正・最終悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 反復準備の **最新正本**は **§32.36**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.37**。**§32.32.7〜§32.32.8** の 3,000 台 Top 1% は引き続き有効。
-- **2026-12-03 追記（未コミット保留）:** `research_scripts/route_choice_rng_diagnostic.py` の作業ツリー差分の正体と保留判断の **正本**は **§32.37**。進捗は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.38**。2,000 台 Top 1%・traffic seed 反復の再開地点は **§32.36**／**§21.9.37** のまま。
+- **2026-12-03 追記（未コミット保留）:** `research_scripts/route_choice_rng_diagnostic.py` の作業ツリー差分の正体と保留判断の **正本**は **§32.37**。進捗は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.38**。
+- **2026-12-04 最新参照:** **2000 vehicle**／**2000台**・clearance=1・20% nonparticipating・**traffic seed** 0〜4 横断事後分析（network-wide、**participating Top1%**、常勝組／不安定組、**local positive final worsened**、**nonparticipating** Top4%／All400、**final saving**／**local saving** 分布、**freeriding**／**free riding**、**benefit retention**）の **最新正本**は **§32.38**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.39**。**§32.36**／**§21.9.37** は seed 0 中心・反復準備の記録として維持。**§32.37**／**§21.9.38** は未コミット保留のまま。
 
 ## 1. 本文書の位置づけ
 
@@ -19166,3 +19167,102 @@ git log --follow -- research_scripts/route_choice_rng_diagnostic.py
 本節は、未コミット差分の **成立過程を確定した記録**ではなく、**2026-12-03 時点の調査結果および解釈記録**として扱う。
 
 **検索語:** 未コミット、保留、route_choice_rng_diagnostic.py、target_vehicle_names、maximum_recorded_events、route_choice_diagnostic_filter_summary、target filter、buyer_only_worsened_17、route-choice RNG、4bc43193、0d9d106、§32.37、invariance、run_route_choice_rng_diagnostic_target_filter_invariance
+
+## 32.38 2000台・traffic seed 0〜4横断分析（FCFS比・Top1%・nonparticipating・利益分布）（2026-12-04）
+
+本節は、**2000台**・clearance=1・20% **nonparticipating**・**traffic seed** 0〜4 の FCFS 対 TVT-MP **read-only 事後分析**の横断結果と解釈メモである。analysis 出力・production・runner は変更していない。数値は `research_outputs/analysis/` 配下の当該 manifest 付き CSV／summary を根拠とする。
+
+**検索語:** 2000 vehicle、2000台、traffic seed、Top1%、nonparticipating、freeriding、free riding、benefit retention、local positive final worsened、local saving、final saving、UXsim setting sensitivity、variance、distribution、risk、uncertainty、標準偏差、振れ幅、ばらつき、§32.38
+
+### 32.38.1 2000台 traffic seed 0〜4 横断（network-wide）
+
+FCFS 比で TVT-MP は全 5 **traffic seed** で改善方向である。
+
+**AWT 改善（秒）:** seed0 17.752、seed1 39.166、seed2 34.7205、seed3 60.722、seed4 33.733。平均 **37.2187** 秒。
+
+**AWWT 改善:** 5 seed 平均 **46.0973** 秒。
+
+**traffic seed** 変更に対して改善方向は頑健である（本分析スコープ内の観測記録）。
+
+### 32.38.2 Participating Top1%（16台）
+
+**対象:** **participating** 車両 1600 台母集団の上位 1%（5 seed 共通 16 台、VOT 閾値・選定は **§32.36** と同型）。
+
+**横断（5 seed）平均最終短縮（final saving）:** **50.3** 秒。
+
+**改善率:** **77.5%**。**悪化率:** **21.25%**。**同値率:** **1.25%**。
+
+**buyer 経験率:** **96.25%**。
+
+高 VOT **participating Top1%** の利益獲得は、buyer 回数や **local saving**（局所短縮量）のみでは説明しきれず、**利益保持**（**benefit retention**）— 局所利益を **final saving** へ変換できたか — が重要因子である可能性を記録する。
+
+### 32.38.3 常勝組と不安定組（participating Top1%）
+
+**常勝組**（always_win、6 台）: `veh_860`, `veh_183`, `veh_1402`, `veh_484`, `veh_1020`, `veh_1180`。
+
+**local positive final worsened** 率（観測単位: 車両×seed）:
+
+- 常勝組（always_win + mostly_win、10 台コホート）: **8%**
+- 不安定組（mixed + mostly_lose、6 台コホート）: **40%**
+
+buyer 回数と **local saving** 平均は両コホートで大差なし（analysis コホート比較 CSV 上の記録）。
+
+成否の主要因は取引獲得数（buyer 回数差）ではなく、**局所利益の最終利益への変換**（**利益保持**／**benefit retention**）である可能性を記録する。
+
+### 32.38.4 Nonparticipating 分析
+
+**nonparticipating 全 400 台（5 seed 平均）:** 平均 **final saving** **39.5745** 秒。改善率 **70.9%**。
+
+**nonparticipating Top4%**（16 台）: 平均 **final saving** **58.725** 秒。
+
+**解釈規則:** **nonparticipating** では VOT は順位決定・取引に用いられない。Top4% の利益が大きいことを、高 VOT であることの**因果効果**とは解釈しない。有限サンプル、OD 配置、交通状態との偶然相関の可能性を残す。
+
+### 32.38.5 フリーライド（free riding / freeriding）
+
+**nonparticipating 全 400 台**も平均 **final saving** で利益を得ることを確認した。
+
+TVT-MP の全体効率改善の利益が**非参加車両**へ波及している可能性が高い、と記録する。
+
+経済システムとしての TVT-MP における**主要弱点候補**として **freeriding**／**free riding** を記録する（参加・支払いと便益の非対称）。
+
+**不確実性（distribution／risk／uncertainty）の併記:** **nonparticipating 全 400 台**は、5 **traffic seed** 横断の平均 **final saving** で **39.5745** 秒の改善を示した一方、**std**（**標準偏差**）はおおよそ **100 秒**、**P10** は多くの seed で負であり、数百秒規模の改善と悪化が共存した（**振れ幅**・**ばらつき**・**variance** が大きい）。したがって本節の「非参加も平均利益」は、**非参加者が確実に利益を得る**ことを意味しない。個車・seed では悪化や大きな負の分位も観測される。
+
+### 32.38.6 現行 UXsim 設定下での利益分布（final saving）
+
+**現行設定:** **deterministic route choice ではない**条件（経路選択に乱数・モデル依存がある設定）。
+
+**分布指標（本節・§32.38.5〜§32.38.7）:** 本節で用いる **std**、**P10**、**median**、**p90**（および p25／p75 等）は、いずれも **`final_travel_saving_s` 分布**の**ばらつき**・**不確実性**（**uncertainty**／**risk**）評価のための指標である（対象母集団は各小節のとおり All400・Top1% 等）。
+
+**nonparticipating 全 400 台:** **final saving** の標準偏差はおおよそ **100 秒**程度。**P10**（**10th percentile**、当該 seed・母集団における全観測の**下位10%境界**）は多くの **traffic seed** で負である。本節では **P10** を**下位側リスク**確認の代表指標として参照する。数百秒規模の改善と悪化が共存する。
+
+平均では利益を得るが、利益は保証的ではなく大きな不確実性を伴う。
+
+### 32.38.7 Participating Top1% の分布（final saving）
+
+**participating Top1%** も **final saving** で大きな**振れ幅**を持つ（seed 別 **std** はおおよそ 68〜134 秒、participating Top1% distribution analysis）。
+
+**Participating Top1% と Nonparticipating All400 の比較（final saving distribution）:** **participating Top1%** の平均 **final saving** は **nonparticipating All400** より大きかった（Top1% 横断平均 **50.3** 秒 vs All400 5 seed 平均 **39.5745** 秒）。一方、**標準偏差**（5 seed 別 std の代表的なオーダー）は **participating Top1%** ≈ **96** 秒、**nonparticipating All400** ≈ **101** 秒で**同程度オーダー**であった（**ばらつき**・**variance** は参加者上位層でも縮小しきれていない）。
+
+**local saving**（参加者の局所短縮）は、期待 **final saving**（平均）の押し上げ効果は示唆されたが、**distribution** の大幅な分散縮小効果は現時点では確認できなかった。
+
+### 32.38.8 今後の課題（UXsim setting sensitivity）
+
+**freeriding**、**利益保持**（**benefit retention**）、**final saving**／**local saving** を含む**利益分布**（**distribution**）、**振れ幅**、**不確実性**（**uncertainty**／**risk**／**variance**／**標準偏差**／**ばらつき**）は、**現行 UXsim 設定**へ依存する可能性がある。
+
+それらを TVT-MP 固有のメカニズム効果と切り分けるため、次段階として **UXsim 機能設定変更による感度分析**（**UXsim setting sensitivity**）を行うことを明記する（設定を変えずに得た本節の結論だけでは、**benefit retention**・**free riding**・個車**risk**のどれが実装・経路・乱数設定に由来するか確定できない）。
+
+### 32.38.9 対応 analysis 出力（参照のみ・変更なし）
+
+読取り参照（パスはリポジトリ相対の例）:
+
+- `research_outputs/analysis/fcfs_tvt_mp_2000_vehicle_top_1_percent_traffic_seed_0_4/`
+- `research_outputs/analysis/fcfs_tvt_mp_2000_top1_vehicle_stability_across_traffic_seeds/`
+- `research_outputs/analysis/fcfs_tvt_mp_2000_top1_local_positive_final_outcome_stability/`
+- `research_outputs/analysis/tvt_mp_2000_nonparticipating_high_vot_top_group_traffic_seed_0_4/`
+- `research_outputs/analysis/tvt_mp_2000_nonparticipating_local_positive_final_outcome/`
+- `research_outputs/analysis/tvt_mp_2000_nonparticipating_top4_vs_all/`
+- `research_outputs/analysis/tvt_mp_2000_nonparticipating_distribution/`
+- `research_outputs/analysis/fcfs_tvt_mp_2000_participating_top1_distribution/`
+- network-wide seed 横断: `research_outputs/analysis/fcfs_tvt_mp_2000_vehicle_traffic_seed_0_4_summary/`（AWT 改善等）
+
+**検索語:** 2000 vehicle、2000台、traffic seed 0〜4、Top1%、participating Top1% distribution、nonparticipating Top4% vs All400、local positive final worsened 8% 40%、benefit retention、freeriding、final saving distribution、UXsim setting sensitivity、variance、distribution、risk、uncertainty、標準偏差、振れ幅、ばらつき、Top1 std 96 All400 101、§32.38、§21.9.39

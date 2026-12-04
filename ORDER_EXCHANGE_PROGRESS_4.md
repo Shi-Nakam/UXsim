@@ -25,6 +25,7 @@
 - **2026-12-01 最新参照:** clearance=1 の 20%／50% Pattern A／50% Pattern B／80% complement-of-20 の完走・監査・横断比較の **最新再開地点**は **§21.9.36**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.35**。**§21.9.35** の「Pattern A実行中、Pattern B未実行、80%未着手」は 2026-11-29 時点の **歴史**。文献調査の再開地点は **§22** のままである。transaction 2,465 は clearance=0、clearance=1・20% は 4,233。
 - **2026-12-02 最新参照:** 2,000 台 clearance=1 Top 1% 分析、悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 runner 準備の **最新再開地点**は **§21.9.37**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.36**。
 - **2026-12-03 追記（未コミット保留）:** `route_choice_rng_diagnostic.py` 保留差分の調査記録は **§21.9.38**。詳細正本は **§32.37**。
+- **2026-12-04 最新参照:** **2000台**・**traffic seed** 0〜4 横断事後分析（**Top1%**、常勝組／不安定組、**local positive final worsened**、**nonparticipating**、**freeriding**、**benefit retention**、**final saving** 分布）の **最新再開地点**は **§21.9.39**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.38**。**§21.9.37**／**§32.36** は seed 0・runner 準備の歴史として維持。
 
 **検索語:** ORDER_EXCHANGE_PROGRESS_4、進捗第4巻、TVT-MP、横並び表示、事後分析、監査出力、full-run audit helper、nonparticipating 20％、全車完走、交通解消、3,000台、T=999、departure-end、4交差点、T=382、初回Actual arrival、Actual arrival上書き、Baseline arrival一致、first divergenceなし、T=402、一時skip、clearance、C順位183、Actual通過順位177、selected=False、baseline fallback、leading nonparticipating、順位確定源、完了、最新再開地点、Git対象、commit、push、TVT-MP clearance=0、transaction 2421、Visit 5457、AWT 21.676、AWWT 20.427812923323355、Top 1%、buyer局所効果、nonparticipating 600台、30反復、最初の経路分岐、keyed randomization、暫定分類2、原典監査、§21.9.19、§32、NOT_GUARANTEED_BY_CURRENT_CODE、NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND、4方式共通seed/RNG基盤、§21.9.20、§32.17。
 
@@ -3115,6 +3116,31 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 **注記:** 本項は **2026-12-03 調査時点**の解釈であり、未コミット差分作成当時の **一次記録ではない**。詳細は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.37** を参照。
 
 **検索語:** 21.9.38、未コミット、保留、route_choice_rng_diagnostic.py、target_vehicle_names、maximum_recorded_events、buyer_only_worsened_17、route-choice RNG、target filter、0d9d106、§32.37
+
+#### 21.9.39 2000台・traffic seed 0〜4横断事後分析完了（2026-12-04）
+
+- **位置:** 本項が、**2000台**・clearance=1・20% **nonparticipating**・**traffic seed** 0〜4 の FCFS 対 TVT-MP **read-only 事後分析**横断の最新再開地点である。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.38**。**§21.9.37**／**§32.36**（seed 0・runner 準備）、**§21.9.38**／**§32.37**（route-choice 未コミット保留）は維持する。
+- **本項の作成:** production、runner、formal trial output、既存 analysis output、Git index は変更していない。文書追記のみ。
+
+**完了済み（analysis・記録）:**
+
+1. **2000台 traffic seed 0〜4 横断分析**（network-wide FCFS 比・AWT／AWWT 改善の seed 別・横断）
+2. **Participating Top1%** 分析（16 台・5 seed）
+3. **Top1% 常勝組／不安定組** 分析（stability across traffic seeds）
+4. **局所正・最終悪化** 分析（**local positive final worsened**、常勝組 vs 不安定組）
+5. **Nonparticipating Top4%** 高 VOT 上位分析（16 台＋elite 1% フラグ）
+6. **Nonparticipating Top4% vs All400** 比較
+7. **Nonparticipating All400** **final saving** 分布分析
+8. **Participating Top1%** **final saving** 分布分析（All400 との参照比較欄付き）
+
+**次作業:**
+
+- **UXsim 機能設定変更候補**の整理
+- **UXsim setting sensitivity**（感度分析）設計
+
+**主要結論の参照:** 数値・解釈の正本は **§32.38**（**benefit retention**、**freeriding**、**nonparticipating** 便益波及、Top4% と VOT 因果の非同定、分布の大振れ等）。**補強（§32.38.5〜§32.38.8）:** nonparticipating 平均 39.5745 秒改善と併せ **std**≈100・P10 負・大**振れ幅**を記録し「確実に利益」ではない旨を明記；Top1% 平均は大きいが **std** Top1≈96・All400≈101 で同オーダー；**UXsim setting sensitivity** は **利益保持**・**フリーライド**・**distribution**・**uncertainty** の TVT 固有効果切り分けのため。
+
+**検索語:** 21.9.39、2000台、traffic seed 0〜4、Top1% 50.3秒、常勝組、local positive final worsened、nonparticipating 39.5745、Top4% 58.725、freeriding、benefit retention、final saving distribution、UXsim setting sensitivity、variance、distribution、risk、uncertainty、標準偏差、振れ幅、ばらつき、P10、10th percentile、下位10%境界、§32.38
 
 ## 22. Schepperle・Böhm追加原文・PEXIC第二段階適用・正式再採点の完了（2026-11-27）
 
