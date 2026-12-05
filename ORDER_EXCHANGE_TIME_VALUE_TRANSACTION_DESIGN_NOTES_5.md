@@ -8,7 +8,8 @@
 - **2026-12-01 最新参照:** clearance=1 の FCFS、TVT-MP nonparticipating 20%、50% Pattern A、50% Pattern B complement、80% complement-of-20 の確定設計、監査契約、横断結果、解釈規則の **最新正本**は **§32.35**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.36**。**§32.34** の「Pattern A 実行中、Pattern B 未実行、80% 未着手」と **§21.9.35** の同旨は、2026-11-29 時点の **歴史**である。clearance=0 の三方式比較は **§32.34** のまま有効。transaction 2,465 は clearance=0 の値であり、clearance=1・20% の 4,233 と混同しない。
 - **2026-12-02 最新参照:** 2,000 台・20% nonparticipating・clearance=1・traffic seed 0 の Top 1% 分析、3,000 台 Top 1% との方向性比較、局所正・最終悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 反復準備の **最新正本**は **§32.36**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.37**。**§32.32.7〜§32.32.8** の 3,000 台 Top 1% は引き続き有効。
 - **2026-12-03 追記（未コミット保留）:** `research_scripts/route_choice_rng_diagnostic.py` の作業ツリー差分の正体と保留判断の **正本**は **§32.37**。進捗は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.38**。
-- **2026-12-04 最新参照:** **2000 vehicle**／**2000台**・clearance=1・20% nonparticipating・**traffic seed** 0〜4 横断事後分析（network-wide、**participating Top1%**、常勝組／不安定組、**local positive final worsened**、**nonparticipating** Top4%／All400、**final saving**／**local saving** 分布、**freeriding**／**free riding**、**benefit retention**）の **最新正本**は **§32.38**。進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.39**。**§32.36**／**§21.9.37** は seed 0 中心・反復準備の記録として維持。**§32.37**／**§21.9.38** は未コミット保留のまま。
+- **2026-12-04 最新参照:** **2000 vehicle**／**2000台**・clearance=1・20% nonparticipating・**traffic seed** 0〜4 横断事後分析（network-wide、**participating Top1%**、常勝組／不安定組、**local positive final worsened**、**nonparticipating** Top4%／All400、**final saving**／**local saving** 分布、**freeriding**／**free riding**、**benefit retention**）の **正本**は **§32.38**。**§32.36**／**§21.9.37** は seed 0 中心・反復準備の記録として維持。**§32.37**／**§21.9.38** は未コミット保留のまま。
+- **2026-12-06 最新参照:** TVT-MP **実システム**想定を発端とする **UXsim 経路情報更新**見直し（`duo_update_time` **600秒→50秒**、比較 **4 方式**共通の設定候補；**まず FCFS／TVT-MP** 2,000 台・traffic seed 0、**良好なら** signalized UXsim／BATCH へ条件付き展開・**未着手**）の **最新正本**は **§32.39**。進捗は **§21.9.40**。**§32.38.8** は当時の課題記載；**感度探索ではない**（**§32.39.1**）。直近作業は FCFS／TVT-MP 50 秒 runner **未着手**。
 
 ## 1. 本文書の位置づけ
 
@@ -19266,3 +19267,173 @@ TVT-MP の全体効率改善の利益が**非参加車両**へ波及している
 - network-wide seed 横断: `research_outputs/analysis/fcfs_tvt_mp_2000_vehicle_traffic_seed_0_4_summary/`（AWT 改善等）
 
 **検索語:** 2000 vehicle、2000台、traffic seed 0〜4、Top1%、participating Top1% distribution、nonparticipating Top4% vs All400、local positive final worsened 8% 40%、benefit retention、freeriding、final saving distribution、UXsim setting sensitivity、variance、distribution、risk、uncertainty、標準偏差、振れ幅、ばらつき、Top1 std 96 All400 101、§32.38、§21.9.39
+
+## 32.39 TVT-MP実システム想定・UXsim経路情報更新見直し（600秒から50秒・route_choice_update_gradual=False・duo_update_weight=0.5）（2026-12-06）
+
+本節は、TVT-MP を**現実世界へ導入すると仮定**したときに、交差点ごとの数秒級時間短縮を積み重ねるシステムとして、**経路情報の更新機能がどうあるべきか**を検討し、**方針を確定**した記録である。見出しの「TVT-MP実システム想定」は**検討の発端**を示す。**`duo_update_time` 等は UXsim の経路選択機能**であり、50 秒更新仕様は TVT-MP 専用の最終仕様ではなく、比較 **4 方式**で共通化すべき**設定候補**である（段階的適用は **§32.39.1**・**§32.39.9**）。**現時点では設計前段階**であり、直近の新規 trial 用 runner（**まず FCFS／TVT-MP**）の作成・実行・検証は**未着手**である。production、既存 runner、既存 output、Python 実装、Git は本記録作成時点で**変更していない**。
+
+**検索語:** TVT-MP実システム、UXsim経路情報更新、duo_update_time、600秒、50秒、route_search_all、route_choice_update_gradual、duo_update_weight、duo_noise、hard_deterministic_mode、instantaneous_TT_timestep_interval、traveltime_instant、route_pref、homogeneous_DUO、情報鮮度、交差点数秒、§32.39、§21.9.40
+
+### 32.39.1 位置づけ・問題設定（感度分析ではない）
+
+**目的。** 本検討は、TVT-MP の数値結果を**有利に見せる設定**を探す **UXsim setting sensitivity**（感度分析）**ではない**。**§32.38.8** は、利益分布・freeriding・benefit retention が現行 UXsim 設定に依存しうることを記し、設定変更の検討余地を示した**当時の課題記載**である。今回確定した作業は、そのうち「経路情報更新頻度」に限定し、**実システム導入時の交通工学上の説明可能性**を主眼に置く。
+
+**問題。** 現行 2,000 台試行で用いる **`duo_update_time=600` 秒**（経路最短木の再計算周期）では、研究ネットワークにおいて 1 台の**総旅行時間が概ね 600 秒**であるため、**走行中に新しい経路情報の影響をほとんど受けずに旅行を終える車両**が生じ得る。交差点で積み上げた**数秒単位**の便益が、**低頻度の経路情報更新**によって旅行全体へ反映されにくく、**失われ得る**ことを問題とする。
+
+**実システムの想定イメージ（研究上の仮定）。** 中央管理型 TVT-MP が、ネットワーク上の瞬間混雑を観測し、**一定間隔で最短経路木（経路案内情報）を更新**し、利用者の経路選好へ反映する。更新の**時期**と**反映の強さ**は、第三者へ説明可能なパラメータで記述できることが望ましい。当該更新機能は UXsim **全比較方式が共有する経路案内レイヤ**に位置づけ、最終的には **signalized UXsim・FCFS・BATCH・TVT-MP の 4 方式**で**同一の経路情報更新仕様**を適用できる**システム仕様候補**として検討する。
+
+**段階的適用順（方針）。**
+
+1. **まず** FCFS と TVT-MP の **2 方式**について、2,000 台・**traffic seed 0**・`duo_update_time=50` 秒の**新規別 trial**を作成し実行する。
+2. 50 秒更新の**実作動**、交通挙動の**安定性**、経路の不自然な**振動**、既存**監査契約**、**全車完走**、**traffic clearance**、**計算負荷**を確認する。
+3. 上記確認が**良好**であれば、**同じ**経路情報更新設定を **signalized UXsim** と **BATCH** にも展開し、**4 方式で共通化**する（**現時点では未着手・未確定**。FCFS／TVT-MP の**最初の確認結果**を受けて判断する）。
+4. 4 方式へ展開する場合、方式ごとに都合のよい更新設定を選ばず、**同一経路情報更新仕様の共通適用**を基本とする。方式固有処理との技術的接続や計算負荷に問題が判明した場合は、**原典と理由を記録**したうえで展開可否を**改めて判断**する。
+
+**過去の「4方式統合回帰」との区別。** 本節の 4 方式展開は、過去に**撤回された**「**4方式統合回帰**」工程**とは別物**である。ここでいうのは、経路情報更新設定を**共通仕様として各方式に適用するか**の**条件付き検討**であり、「4方式統合回帰」を**復活させる**ことでもない。利用者判断なしに、新たな大規模 4 方式検証工程を**追加しない**。
+
+### 32.39.2 現行 UXsim 実装の確認事項（2000 台 trial・原典読取り）
+
+以下は `uxsim/uxsim.py` および現行 2,000 台 runner が前提とする設定に関する**確認済み事項**である（本節作成時点で **py_compile・simulation 再実行は行っていない**。内容は直近の原典読取り調査に基づく）。
+
+| 項目 | 確認内容 |
+|------|----------|
+| `DELTAT` | 現行 2,000 台試行では **`DELTAT=1` 秒**（1 タイムステップ＝1 秒） |
+| `DELTAT_ROUTE` | `int(duo_update_time / DELTAT)`。**`duo_update_time=600`** → **`DELTAT_ROUTE=600`**。原則 **`T=0, 600, 1200, 1800, …`** で `route_search_all` |
+| `duo_update_time=50`（方針） | **`DELTAT_ROUTE=50`**。原則 **50 timestep ごと**に最短経路木を再計算 |
+| `instantaneous_TT_timestep_interval=5` | 各 `Link` の **`traveltime_instant`** は **5 秒（5 timestep）ごと**に再計算（それ以外のステップは直近値を継承）。**World 内**に 5 秒粒度の瞬間旅行時間**履歴**が蓄積される |
+| `route_search_all` の入力 | **600 秒分・50 秒分の旅行時間を平均・集計して使用するわけではない**。実行時点の各 `Link` の **`traveltime_instant` 配列末尾値**を用いる |
+| 5 秒瞬間 TT と経路更新周期 | **別機能**。World 内の `traveltime_instant` 履歴は 5 秒粒度で更新されうるが、**最短経路木の再計算**は `DELTAT_ROUTE` 境界でのみ行われる（非 gradual 時） |
+| 正式 output と `traveltime_instant` 履歴 | **今回確認したのは World 内の再計算・継承挙動まで**である。**現行の正式 output** に 5 秒粒度の `traveltime_instant` 履歴が**すべて保存されている**とは**断定しない** |
+
+**50 秒 trial での `instantaneous_TT_timestep_interval`。** 最初の新規 trial では **`instantaneous_TT_timestep_interval=5` を維持**する。これにより **World 内**の各 `Link` について **5 秒粒度の `traveltime_instant` 履歴**を維持する。50 秒ごとの経路更新時は、実行時点の**末尾 `traveltime_instant`** を `route_search_all` に用いる。**5 秒から 50 秒へ変更する案は、今回の trial では採用しない**（方針は維持）。当該履歴は、**必要な診断出力を設計すれば**短時間混雑変化の事後監査に**利用し得る**が、**現行正式 output だけでそれが可能かは未確認・未確定**である。50 秒 trial の **runner 設計時**に、既存 output のみで必要な監査が足りるか、**追加の読取り専用監査出力**が要るかを確認する（**未実施**）。`instantaneous_TT_timestep_interval` を 50 へ変える要否は、50 秒 trial の**計算時間・挙動確認後**に別途判断する。
+
+### 32.39.3 確定パラメータ方針（新規 trial・未実装）
+
+新規 **別 trial** として、次を**方針確定**する（**runner 未作成・未実行**）。
+
+| パラメータ | 現行 2,000 台 | 新規 trial 方針 |
+|----------|---------------|-----------------|
+| `route_choice_update_gradual` | `False` | **`False` 維持** |
+| `duo_update_time` | `600` | **`50` 秒**（600 から変更） |
+| `duo_update_weight` | `0.5` | **`0.5` 維持** |
+| `duo_noise` | `0.01` | **`0.01` 維持** |
+| `hard_deterministic_mode` | `False` | **`False` 維持** |
+| `instantaneous_TT_timestep_interval` | `5` | **`5` 維持**（World 内 5 秒粒度 `traveltime_instant` 履歴；**正式 output への全履歴保存は未確認**） |
+
+**変更しないもの（明示）。** 既存 **production**、既存 **FCFS runner**、既存 **TVT-MP runner**、既存 **output**（600 秒条件の結果物）は**変更しない**。
+
+**監査出力（runner 設計時・未確定）。** 50 秒 trial 用 runner を設計する際、短時間混雑の事後監査に **現行正式 output だけで足りるか**、**読取り専用の追加監査出力**が要るかを確認する（**未実施**）。`instantaneous_TT_timestep_interval=5` 維持の方針は変えない。後続作業で **FCFS 2,000 台・50 秒更新用 runner** と **TVT-MP 2,000 台・50 秒更新用 runner** を**新規に別 trial として**作成する。
+
+**最初の実行条件（方針）。** **traffic seed 0** の 2,000 台条件で実行する。既存 **600 秒更新**による同条件 FCFS／TVT-MP 結果と**比較**する（比較目的は **§32.39.9**）。
+
+**新規 runner の第一段階（2 方式）。** 後続で作成するのは**まず** **FCFS** と **TVT-MP** の 50 秒更新用 runner のみである（**§32.39.11**）。signalized UXsim／BATCH 用 50 秒 runner は**作成済みではなく**、4 方式展開は**未確定**である。
+
+### 32.39.4 `route_pref` の意味と `route_choice_update_gradual=False` 時の更新式
+
+- **`route_pref`:** 目的地ごとに異なる、各 `Link` に付けられた**選好値**（ベクトル）。
+- **`route_search_all`:** 瞬間旅行時間（実行時点の `traveltime_instant` 末尾）と **`duo_noise`** を用い、目的地ごとに**最短経路木**（`next`）を計算する。
+- **`homogeneous_DUO_update`:** 今回の最短経路木に沿う `Link` を **1**、沿わない `Link` を **0** とする**今回値**を構成する。
+
+**`route_choice_update_gradual=False` かつ `duo_update_weight=0.5` の更新（`DELTAT_ROUTE` 境界、一括）:**
+
+```
+新しい route_pref
+  = 過去の route_pref × 0.5
+  + 今回の最短経路木に基づく 0 または 1 の値 × 0.5
+```
+
+- **初期** `route_pref` が空の場合は、今回の最短経路木により**初期化**される。
+- 同一 `Link` が連続して最短方向なら、その `Link` の `route_pref` は**高い状態を維持**しうる。
+- 最短方向が別 `Link` へ変わった場合、旧 `Link` の選好を**直ちに 0 にせず**、過去の影響を**半分残す**。**全車が最新最短へ一度に反転**することを緩和する履歴保持である。
+
+**車両の分岐選択（`hard_deterministic_mode=False`）。** 複数候補 `Link` に**正の** `route_pref` があれば、`route_pref` を**確率重み**として車両単位の選択を行う。**共通 seed／RNG 改修後**は、対応する経路選択イベントに**再現可能なキー付き乱数値**を与える基盤が整った（確率性そのものが消えたわけではない）。**同じキー付き乱数値**でも、FCFS と TVT-MP で**交通状態・候補 Link・route_pref・選択確率**が異なれば**別 Link**を選びうる。これは共通 seed の失敗ではなく、**方式差による交通状態差**に伴う**内生的な経路差**である。
+
+### 32.39.5 `route_choice_update_gradual=False` を維持する理由
+
+- UXsim の docstring では **`route_choice_update_gradual=True` が推奨**と記載がある。**`False` は後方互換性のための既定**という記載もある。
+- 原典 docstring に、True を推奨する**詳細な交通工学上の根拠・適用条件**が十分に書かれているとは**本研究では断定しない**。
+- **今回 False を維持する理由は後方互換性ではない。** 本研究が想定する**中央管理型 TVT-MP**では、新しい交通情報を**取得した更新時点**で経路選好へ反映する方が**説明しやすい**。情報反映の**時期**は更新時点に置き、反応の**強さ**は **`duo_update_weight=0.5`** で制御する。
+- **`True`**（最短経路木を把握した後も毎 timestep 少しずつ浸透）は、情報配信遅れ・利用者反応遅れ・中央による段階導入など**追加の交通工学仮定**を要する。現研究ではその追加仮定を**置いていない**ため、**一括更新（False）**の方が第三者へ説明しやすいと判断した。
+- TVT-MP の結果に応じて True／False を**都合よく選ぶ方針ではない**。
+
+### 32.39.6 `duo_noise=0.01` と `hard_deterministic_mode=False` を維持する理由
+
+**`duo_noise`.** `route_search_all` 実行時に各 `Link` の瞬間旅行時間へ**最大約 1%**の微小ノイズを乗せる。6×6 格子では同率・僅差経路が多く、リンク登録順等だけで同一経路に固定されるのを避ける役割。**車両ごとに直接振り分けるわけではない**が、更新時点の**最短経路木**とその後の **`route_pref` 更新・配分**に間接影響しうる。
+
+**`hard_deterministic_mode=True` を今回採用しない理由。** True は経路選択の決定化に加え、Dijkstra 入力からのノイズ除去、通常 merge の outlink 処理順、merge 候補車両の選択など**交通流挙動全体**を変える。**経路案内だけ**を決定論化する目的で True を使うと、通常 merge を含む挙動まで変更してしまうデメリットがある。**`False` 維持**とする。
+
+**共通 seed／キー付き経路選択（§32.39.4 とは別角度の整理）。** 対応する経路選択イベントについて、**他用途の逐次乱数消費順の違い**により FCFS と TVT-MP の乱数入力がずれる問題は、共通 seed／キー付き経路選択改修により**除去済み**である（**確率性そのものは残る**）。一方、交通状態・候補 Link・`route_pref`・Link 訪問回数・attempt が異なれば**別の選択結果**となりうる。それは共通 seed の失敗や逐次乱数列のずれではなく、**方式差に伴う内生的な経路差**である。以上を踏まえ **`hard_deterministic_mode=False` のまま確率分岐を維持**する。
+
+### 32.39.7 50 秒を最初の候補とする交通上の理由（最適値の断定はしない）
+
+- 研究ネットワーク: **Link 長 200 m**、**自由流 60 km/h** → 自由流で 1 Link 走行は**約 12 秒**。
+- **50 秒**は自由流で**約 4 Link**進む時間のオーダー。
+- **50 秒より大幅に短い**更新は、少数 Link 進行のうちに最短経路木を何度も作り直すことになり、**初期候補として過剰**と判断した（**50 秒より短いことが常に不適切**とは断定しない）。
+- **600 秒**は総旅行時間**約 600 秒**と同程度 → 旅行中の経路情報更新影響が乏しい車両が生じ得る。
+- **約 600 秒**の旅行なら **50 秒**更新では単純計算上**約 12 回**の更新境界が存在しうる。各車の実際の更新回数は**出発時刻・走行時間・分岐到達時刻**に依存する。
+- **50 秒は普遍的な最適値ではない。** Link 自由流時間・総旅行時間・情報鮮度・計算負荷を踏まえた、**事前に説明可能な最初のシステム仕様候補**である。採否は **§32.39.9** の基準で判断する。
+
+### 32.39.8 計算負荷・TVT-MP baseline／Candidate との関係（実測前の理論メモ）
+
+- **`duo_update_time` を 600 → 50 秒**にすると、**設定上の経路更新頻度**（`DELTAT_ROUTE` 境界の間隔）は **12 倍**となる。
+- 有限シミュレーションでは **`T=0` を含む更新境界の個数**、**最終実行 timestep**、**交通解消による終了時刻**等の影響を受けるため、**実際の `route_search_all` 呼び出し回数の比**が正確に 12 倍になるとは**限らない**。
+- **`route_search_all` の実呼び出し回数**は FCFS と TVT-MP **それぞれで計測**し、600 秒条件と比較する（**未実施**）。
+- **シミュレーション全体の実行時間が 12 倍になるとは限らない**（経路探索以外の処理、TVT-MP 固有計算がある）。**計算負荷は実測で判断**する。
+- TVT-MP の **baseline 全 World** は実 World 設定を pickle copy で引き継ぎ通常の `exec_simulation` を走らせるため、**50 秒更新も引き継ぐ**（設計上の理解。実測は未実施）。
+- baseline **horizon は 30 timestep**。baseline 開始時刻によって、**50 秒の経路更新境界をまたぐ場合とまたがない場合**がある。
+- **Candidate 局所計算**は、通常の `route_next_link_choice` を新規実行せず、既存 binding 進路・baseline 由来進路・決定的代替進路を用いるため、**通常の 50 秒 route choice をそのまま内部で毎回行う処理ではない**（経路更新頻度変更の負荷は主に**実 World・baseline 側の `route_search_all`**に寄与しうる）。
+
+**確認対象（後続・未実施）:** `route_search_all` 呼び出し回数、FCFS／TVT-MP **実行時間**、50 秒設定の**計算負荷増**の実測。
+
+### 32.39.9 実験の位置づけ・比較・採否基準
+
+**位置づけ.** 新規 trial は **実システム導入想定**の経路情報更新候補を UXsim 上で**実作動確認**する試行である。**50 秒を正式仕様として採用済みではない**（**検証済み・完走済み・実装済み**でもない）。
+
+**600 秒結果との比較.** 同一 Vehicle plan、OD、departure、VOT、参加区分、**traffic seed**（まず seed 0）で、更新頻度変更が**経路・交通状態・利益保持・freeriding・outcome variability・全体効率・実行時間**へ与える影響を**記録**する。比較は **TVT-MP 有利かどうかだけ**を見るためではない。
+
+**採否をしてはならない判断.** TVT-MP の評価結果が有利だから採用、不利だから棄却、という選択は**行わない**。
+
+**採否の中心（方針）.** **交通工学上の説明可能性**、**情報鮮度**（交差点数秒便益が旅行全体に伝わりうるか）、**交通挙動の安定性**（経路の不自然な振動の有無を含む）、**許容可能な計算負荷**。50 秒設定の採否および 4 方式への展開は、**TVT-MP の数値が有利／不利になったかだけ**を条件に**しない**。
+
+**「結果が良好」の定義（4 方式展開の前提・未確定）。** 「良好」は、**TVT-MP の評価結果が有利になること**を意味**しない**。次を満たすことである。
+
+- 50 秒更新が**設計どおり実作動**する（`route_search_all`・選好更新・監査上の整合を含む）。
+- **重大な経路振動**、交通挙動の**不安定化**、**監査不整合**、**許容困難な計算負荷**が生じない。
+- **交通工学上の説明可能性**（更新時点の情報反映・重み 0.5 等）を維持できる。
+
+FCFS／TVT-MP の seed 0 確認が上記「良好」であれば、**§32.39.1** のとおり**同一**経路情報更新設定の **signalized UXsim・BATCH** への展開と **4 方式共通化**を**検討**する。展開は**確定済み・実装済み・実行済みではない**。問題があれば 50 秒採否・展開を**見直す**（TVT-MP 比較数値のみで棄却／採用しない）。
+
+**実行後に確認すべき項目（未実施・チェックリスト）:**
+
+- 正常完走、**全車完走**、**traffic clearance**
+- 既存**監査契約**の充足
+- **経路更新の実作動**（`DELTAT_ROUTE=50` で `route_search_all` が想定回数動くこと）
+- 経路の**不自然な振動**
+- `route_search_all` 回数と FCFS／TVT-MP 実行時間
+
+### 32.39.10 採用しなかった案（今回）
+
+| 案 | 不採用理由（要約） |
+|----|-------------------|
+| `route_choice_update_gradual=True` への切替 | 追加の交通工学仮定が要る（**§32.39.5**）。TVT 結果に応じた都合選択もしない |
+| `instantaneous_TT_timestep_interval=50` への変更 | 50 秒 trial では **5 維持**（World 内 5 秒粒度 `traveltime_instant` 履歴）。正式 output だけで監査可能かは **runner 設計時に未確定確認**；5→50 は今回採用しない。要否は 50 秒 trial 後に再判断 |
+| `hard_deterministic_mode=True` | 経路以外の merge 等まで変え、比較対象の挙動が別物になりうる（**§32.39.6**） |
+| `duo_update_time` を 50 秒未満に即設定 | 過剰更新の初期候補として保留。50 秒は第一段階の説明可能な候補 |
+
+### 32.39.11 未実装・未確認・次の直接作業
+
+**未実装（確定）。**
+
+1. FCFS 2,000 台・**50 秒** `duo_update_time` 用**新規 runner**
+2. TVT-MP 2,000 台・**50 秒**用**新規 runner**
+3. traffic seed 0 での trial **実行**
+4. 600 秒同条件との**比較記録**（analysis は既存契約に沿って後続設計）
+5. **計算負荷実測**、完走・監査・経路振動確認
+
+**次の直接作業.** 上記 1〜2（**FCFS／TVT-MP** 新規 runner 作成）から着手する（production・既存 runner・既存 output **非変更**）。
+
+**条件付きの後続作業（未着手・未確定）。** FCFS／TVT-MP の seed 0 確認が **§32.39.9** の「良好」を満たした場合に限り、**signalized UXsim** と **BATCH** へ**同一**経路情報更新設定を適用する runner／trial の**展開可否を検討**する。4 方式共通化は**実施確定ではない**。過去に撤回した「**4方式統合回帰**」の**復活**ではない（**§32.39.1**）。
+
+**歴史参照。** **§32.38**（2000 台・traffic seed 0〜4 事後分析）・**§32.38.8**（UXsim 設定感度の一般課題）は維持する。経路更新の**最新方針正本**は**本節 §32.39**。
+
+**検索語:** §32.39、TVT-MP実システム、UXsim経路情報更新、4方式共通、signalized UXsim、BATCH、まずFCFS TVT-MP、600秒から50秒、duo_update_time 50、4方式統合回帰と別、良好の定義、感度分析ではない、runner未着手、§21.9.40
