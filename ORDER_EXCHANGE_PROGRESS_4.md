@@ -26,7 +26,8 @@
 - **2026-12-02 最新参照:** 2,000 台 clearance=1 Top 1% 分析、悪化 6 台、`route_conditional_minimum_trip_time_s` 定義確認、traffic seed 0〜4 runner 準備の **最新再開地点**は **§21.9.37**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.36**。
 - **2026-12-03 追記（未コミット保留）:** `route_choice_rng_diagnostic.py` 保留差分の調査記録は **§21.9.38**。詳細正本は **§32.37**。
 - **2026-12-04 最新参照:** **2000台**・**traffic seed** 0〜4 横断事後分析の正本は **§21.9.39**／**§32.38**。**§21.9.37**／**§32.36** は seed 0・runner 準備の歴史として維持。
-- **2026-12-06 最新参照:** TVT-MP **実システム**発端の **UXsim 経路情報更新**（`duo_update_time` **600→50秒**、**4 方式**共通設定候補；**まず FCFS／TVT-MP** 2,000 台 seed 0、**良好なら** signalized UXsim／BATCH へ**条件付き**展開・**未確定**）の **最新再開地点**は **§21.9.40**／**§32.39**。**感度分析ではない**。直近は FCFS／TVT-MP 50 秒 runner **未着手**（4 方式展開・統合回帰**復活ではない**）。
+- **2026-12-06 当時の参照:** TVT-MP **実システム**発端の **UXsim 経路情報更新**（`duo_update_time` **600→50秒**）の方針記録は **§21.9.40**／**§32.39**。本文の「50 秒 runner **未着手**」は **2026-12-06 時点**であり、現在の再開地点ではない。
+- **2026-12-08 最新参照:** 内部十字路の**即時Uターン**発見、600秒 33台・67事象、50秒 222台・386事象、内部36 Node禁止・外部24 OD Node除外、BATCHを含む全方式共通制約、50秒最終評価の保留の **最新再開地点**は **§21.9.41**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40**。production **未変更**、設計・実装 **未着手**。次作業は改修設計。
 
 **検索語:** ORDER_EXCHANGE_PROGRESS_4、進捗第4巻、TVT-MP、横並び表示、事後分析、監査出力、full-run audit helper、nonparticipating 20％、全車完走、交通解消、3,000台、T=999、departure-end、4交差点、T=382、初回Actual arrival、Actual arrival上書き、Baseline arrival一致、first divergenceなし、T=402、一時skip、clearance、C順位183、Actual通過順位177、selected=False、baseline fallback、leading nonparticipating、順位確定源、完了、最新再開地点、Git対象、commit、push、TVT-MP clearance=0、transaction 2421、Visit 5457、AWT 21.676、AWWT 20.427812923323355、Top 1%、buyer局所効果、nonparticipating 600台、30反復、最初の経路分岐、keyed randomization、暫定分類2、原典監査、§21.9.19、§32、NOT_GUARANTEED_BY_CURRENT_CODE、NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND、4方式共通seed/RNG基盤、§21.9.20、§32.17。
 
@@ -3145,9 +3146,9 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 
 #### 21.9.40 TVT-MP実システム想定・UXsim経路情報更新見直し方針確定（600秒→50秒trial・未着手）（2026-12-06）
 
-- **位置:** 本項が、**UXsim 経路情報更新**（`duo_update_time` 600→**50 秒**）の**最新再開地点**である。検討発端は TVT-MP 実導入時の情報鮮度だが、`duo_update_time` 等は **UXsim 経路選択**であり、50 秒仕様は **signalized UXsim・FCFS・BATCH・TVT-MP の 4 方式**共通の**設定候補**（TVT-MP 専用仕様ではない）。詳細正本は **§32.39**。**§21.9.39**／**§32.38** は維持；**感度探索ではない**。
+- **位置:** 本項は、**2026-12-06 時点**の **UXsim 経路情報更新**（`duo_update_time` 600→**50 秒**）方針の記録である。当時は本項を最新再開地点とした。検討発端は TVT-MP 実導入時の情報鮮度だが、`duo_update_time` 等は **UXsim 経路選択**であり、50 秒仕様は **signalized UXsim・FCFS・BATCH・TVT-MP の 4 方式**共通の**設定候補**（TVT-MP 専用仕様ではない）。詳細正本は **§32.39**。**§21.9.39**／**§32.38** は維持；**感度探索ではない**。**2026-12-08 以降の最新再開地点は §21.9.41**（即時Uターン。詳細 **§32.40**）。本項の「runner 未着手」は当時の状態であり、削除しない。
 
-**段階方針（要約）。** **①** まず **FCFS／TVT-MP** 2,000 台・traffic seed 0・50 秒の新規別 trial を作成・実行・確認。**②** 確認が**良好**なら、**同一**設定を **signalized UXsim／BATCH** へ展開し **4 方式共通化**を**検討**（**未着手・未確定**；撤回済み「**4方式統合回帰**」の復活**ではない**）。**直近作業**は ① の runner 作成のみ。
+**段階方針（要約、2026-12-06 時点）。** **①** まず **FCFS／TVT-MP** 2,000 台・traffic seed 0・50 秒の新規別 trial を作成・実行・確認。**②** 確認が**良好**なら、**同一**設定を **signalized UXsim／BATCH** へ展開し **4 方式共通化**を**検討**（当時は**未着手・未確定**；撤回済み「**4方式統合回帰**」の復活**ではない**）。当時の**直近作業**は ① の runner 作成のみ、と記録した。その後の即時Uターンと現在の次作業は **§21.9.41**／**§32.40**。
 
 **問題（要約）。** 現行 **`duo_update_time=600`** では総旅行時間≈600 s のネットワークで、走行中に経路情報更新の恩恵をほぼ受けない車両が生じうる。交差点の**数秒**便益が低頻度更新で失われうる。
 
@@ -3163,7 +3164,7 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 
 **変更しない:** production、既存 FCFS／TVT-MP runner、既存 output。
 
-**後続で作成（未着手）:** FCFS 2,000 台・50 秒用 runner、TVT-MP 2,000 台・50 秒用 runner（**別 trial**）。まず **traffic seed 0** で実行し、**600 秒同条件**と比較。
+**後続で作成（2026-12-06 時点では未着手）:** FCFS 2,000 台・50 秒用 runner、TVT-MP 2,000 台・50 秒用 runner（**別 trial**）。まず **traffic seed 0** で実行し、**600 秒同条件**と比較。この「未着手」は当時の記録である。実行後の即時Uターンは **§21.9.41**。
 
 **確認予定（未実施）:** 正常完走、全車完走、clearance、監査契約、経路更新実作動、経路振動、**`route_search_all` 実呼出回数**（FCFS／TVT 各計測・600 秒比；設定頻度 12 倍＝実回数比 12 倍とは限らない）、FCFS／TVT 実行時間・計算負荷実測。
 
@@ -3174,6 +3175,26 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 **本項の作成:** Markdown 2 ファイル追記のみ。Git、test、simulation、production、runner、output は変更していない。
 
 **検索語:** 21.9.40、TVT-MP実システム、UXsim経路情報更新、4方式共通、まずFCFS TVT-MP、signalized UXsim、BATCH、良好の定義、4方式統合回帰と別、duo_update_time 50、感度分析ではない、runner未着手、§32.39
+
+#### 21.9.41 内部十字路の即時Uターン発見と禁止方針（設計・実装未着手）（2026-12-08）
+
+- **位置:** 本項が、経路更新比較のあとに見つかった**即時Uターン**の**最新再開地点**である。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40**。**§21.9.40**／**§32.39** は 2026-12-06 時点の方針記録（当時は 50秒 runner 未着手）として残す。
+
+**発見.** 600秒から 50秒への経路更新比較（FCFS／TVT-MP、2,000 台、traffic seed 0）の途中で、内部十字路の即時Uターン（折返し、逆方向Link）を発見した。50秒 trial は全車完走・traffic clearance・正式 output・route information update 監査を通過した。`uxsim/uxsim.py` の `route_next_link_choice()` は、走行中 inlink の逆方向 outlink を候補から除外しない。
+
+**監査（TVT-MP、確定）。** 600秒は Uターン Vehicle **33** 台（1.65％）、即時Uターン事象 **67**。50秒は **222** 台（11.1％）、事象 **386**。50秒の FCFS 比遅延上位 10 台のうち **8** 台（**80％**）が Uターン Vehicle。
+
+**主要事例.** veh_631 は 600秒で FCFS 比 **494** 秒遅れ、Uターン **4** 回（`h_2_2_3` と `h_2_3_2` の往復）。50秒では Uターン 0、TVT-MP 155 秒、FCFS 304 秒。veh_1411 は 50秒で FCFS 比 **281** 秒遅れ、Uターン **3** 回。局所通過差は正味約 +30 秒で、281 秒は seller 譲歩では説明できない（迂回 96 秒 + waiting 185 秒）。
+
+**方針（適用対象方式）。** 内部 **36** Node では直前 Link の逆方向への即時Uターンを禁止する。外部 **24** OD Node は除外する。**交通制御方式**への共通制約とする（**AWT・AWWT は方式ではなく評価指標**）。対象は signalized UXsim、FCFS、今後の BATCH、TVT-MP、将来の BATCH ベース TVT-MP、同様に UXsim 経路選択を使う将来方式。TVT-MP だけの補修ではない。ペナルティで残さず、内部 Node では完全禁止を基本案とする。実装箇所は未設計。
+
+**再実験で再評価する指標（方式ではない）。** 禁止改修後の再実験では、**§32.40.9** 項 12 に列挙する **AWT、AWWT、Route-Conditional AWT・AWWT、actual travel time、detour time、FCFS 比遅延の p90・p95・p99・最大、120 秒超・180 秒超の極端遅延件数、VOT 上位 10％・1％の同種指標** を、旧結果（Uターン許容下）と並べて確認する。
+
+**結果の扱い.** 既存 600秒・50秒の runner output と analysis output は削除しない。Uターン許容下の旧結果として保持する。50秒更新の最終評価（positive／negative／mixed）は、禁止後の再実験まで保留する。「50秒が短すぎる」とは結論づけない。中間間隔の trial には今は広げない。
+
+**状態.** production **未変更**。改修の詳細設計 **未着手**。実装 **未着手**。即時Uターン禁止は**修正必須**だが**未実装**。次の作業は、Cursor Auto を使った詳細な改修設計（影響範囲と反証を含む）である。本項の作成ではコードを変えていない。
+
+**検索語:** 21.9.41、即時Uターン、折返し、逆方向Link、内部十字路、内部36 Node、外部24 OD Node、route_next_link_choice、route oscillation、経路振動、極端遅延、600秒、50秒、33台、67事象、222台、386事象、veh_631、veh_1411、BATCH、未実装、修正必須、再実験、§32.40
 
 ## 22. Schepperle・Böhm追加原文・PEXIC第二段階適用・正式再採点の完了（2026-11-27）
 
