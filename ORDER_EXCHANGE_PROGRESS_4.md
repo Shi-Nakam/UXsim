@@ -27,7 +27,8 @@
 - **2026-12-03 追記（未コミット保留）:** `route_choice_rng_diagnostic.py` 保留差分の調査記録は **§21.9.38**。詳細正本は **§32.37**。
 - **2026-12-04 最新参照:** **2000台**・**traffic seed** 0〜4 横断事後分析の正本は **§21.9.39**／**§32.38**。**§21.9.37**／**§32.36** は seed 0・runner 準備の歴史として維持。
 - **2026-12-06 当時の参照:** TVT-MP **実システム**発端の **UXsim 経路情報更新**（`duo_update_time` **600→50秒**）の方針記録は **§21.9.40**／**§32.39**。本文の「50 秒 runner **未着手**」は **2026-12-06 時点**であり、現在の再開地点ではない。
-- **2026-12-08 最新参照:** 内部十字路の**即時Uターン**発見、600秒 33台・67事象、50秒 222台・386事象、内部36 Node禁止・外部24 OD Node除外、BATCHを含む全方式共通制約、50秒最終評価の保留の **最新再開地点**は **§21.9.41**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40**。production **未変更**、設計・実装 **未着手**。次作業は改修設計。
+- **2026-12-08 当時の参照:** 内部十字路の**即時Uターン**発見・600秒／50秒監査・採用方針・設計前状態の **最新再開地点**は当時 **§21.9.41**、詳細 **§32.40** であった。
+- **2026-12-09 最新参照:** 内部十字路**即時Uターン禁止**の**実装前確定設計**の **最新再開地点**は **§21.9.42**。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.41**（発見・監査の歴史は **§32.40**／**§21.9.41**）。production **未変更**、実装 **未着手**。次作業は **実装単位 1**（**§32.41.14**）。**文書の独立確認・コミット・push 完了まで実装へ進まない**（**§32.41.15**）。
 
 **検索語:** ORDER_EXCHANGE_PROGRESS_4、進捗第4巻、TVT-MP、横並び表示、事後分析、監査出力、full-run audit helper、nonparticipating 20％、全車完走、交通解消、3,000台、T=999、departure-end、4交差点、T=382、初回Actual arrival、Actual arrival上書き、Baseline arrival一致、first divergenceなし、T=402、一時skip、clearance、C順位183、Actual通過順位177、selected=False、baseline fallback、leading nonparticipating、順位確定源、完了、最新再開地点、Git対象、commit、push、TVT-MP clearance=0、transaction 2421、Visit 5457、AWT 21.676、AWWT 20.427812923323355、Top 1%、buyer局所効果、nonparticipating 600台、30反復、最初の経路分岐、keyed randomization、暫定分類2、原典監査、§21.9.19、§32、NOT_GUARANTEED_BY_CURRENT_CODE、NO_DIRECT_VIRTUAL_TO_REAL_RNG_CONTAMINATION_FOUND、4方式共通seed/RNG基盤、§21.9.20、§32.17。
 
@@ -3178,7 +3179,7 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 
 #### 21.9.41 内部十字路の即時Uターン発見と禁止方針（設計・実装未着手）（2026-12-08）
 
-- **位置:** 本項が、経路更新比較のあとに見つかった**即時Uターン**の**最新再開地点**である。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40**。**§21.9.40**／**§32.39** は 2026-12-06 時点の方針記録（当時は 50秒 runner 未着手）として残す。
+- **位置（2026-12-08 時点）:** 本項は、経路更新比較のあとに見つかった**即時Uターン**の当時の**最新再開地点**であった。詳細正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40**。**§21.9.40**／**§32.39** は 2026-12-06 時点の方針記録として残す。**2026-12-09 以降の確定設計**は **§21.9.42**／**§32.41** を参照（本項は発見・監査・設計前方針の **歴史的記録**）。
 
 **発見.** 600秒から 50秒への経路更新比較（FCFS／TVT-MP、2,000 台、traffic seed 0）の途中で、内部十字路の即時Uターン（折返し、逆方向Link）を発見した。50秒 trial は全車完走・traffic clearance・正式 output・route information update 監査を通過した。`uxsim/uxsim.py` の `route_next_link_choice()` は、走行中 inlink の逆方向 outlink を候補から除外しない。
 
@@ -3195,6 +3196,34 @@ Git操作は利用者がTerminalで行う。CursorにはGit操作をさせない
 **状態.** production **未変更**。改修の詳細設計 **未着手**。実装 **未着手**。即時Uターン禁止は**修正必須**だが**未実装**。次の作業は、Cursor Auto を使った詳細な改修設計（影響範囲と反証を含む）である。本項の作成ではコードを変えていない。
 
 **検索語:** 21.9.41、即時Uターン、折返し、逆方向Link、内部十字路、内部36 Node、外部24 OD Node、route_next_link_choice、route oscillation、経路振動、極端遅延、600秒、50秒、33台、67事象、222台、386事象、veh_631、veh_1411、BATCH、未実装、修正必須、再実験、§32.40
+
+#### 21.9.42 内部十字路即時Uターン禁止：実装前確定設計（影響調査完了・実装未着手）（2026-12-09）
+
+- **位置:** 本項が、即時Uターン改修の **最新再開地点**である。**詳細正本**は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.41**（見出し：**内部十字路即時Uターン禁止：実装前確定設計**）。発見・600秒／50秒監査・設計前の未確定一覧は **§21.9.41**／**§32.40**（**§32.40.10**）を維持する。
+
+**完了したこと.** **影響範囲調査**と**反証レビュー**を完了した。**route_next_link_choice()` だけの修正では不足**する。実走行に加え、**TVT-MP Candidate局所計算**（**順位確定対象**／**順位確定対象外**、**保存済み進路**と**仮進路**）および **BATCH Level 2**（固定進路と仮進路）へ **共通判定**を適用する設計を利用者と確定した。
+
+**確定方針（要約）。**
+
+- 内部 **36 Node** の**全車両**へ同一の物理制約。**外部24 OD Node** は対象外（唯一 outlink 問題）。
+- **TVT取引当事者**の判断（buyer／seller／nonparticipating、取引成立の有無を含む）は、**Uターン を除外した合法進路**を前提とする。Uターン 前提の当事者は認めない。
+- **新しく進路を選ぶ**場合：禁止 Node で逆方向 outlink を候補から除外し、残る合法集合で既存選択（**route_next_link_choice**、Candidate／BATCH の Vehicle ID **仮進路**等）。合法候補 0 件は **fail-fast**（Uターン 再許可・隠れ fallback なし）。
+- **保存済み進路**／固定進路：不合法な即時Uターンなら**差し替えず fail-fast**。取引の成否に関わらず同一契約。
+- 交差点通過**直前**の薄い**防御検査**（経路の書換え・第二選択なし）。
+- Node 属性は **bool**、**既定 False**（既存 UXsim 互換）。研究は**新規 runner** で内部 36 のみ True。名称候補は **§32.41.2**（\prohibit_immediate_u_turn\ 等、コード未固定）。
+- **links_prefer** は弱い優先、**specified_route** が禁止 Uターン を要求したら停止。**物理制約が経路指定より優先**（本 trial では prefer／avoid／specified_route は未使用）。
+- **common-seed RNG**：key 構成は不必要に変更しない。Uターン 許容の**旧結果**との乱数系列完全一致は要求しない。禁止後の paired 比較は同一合法候補集合で維持。
+- **self-loop** は今回の即時Uターン判定**対象外**。
+
+**test・監査（実装後）。** 共通判定単体、通常走行、Candidate 局所計算、BATCH Level 2、World 複製・統合、正式 trial で内部 Node 即時Uターン **0**（外部 OD は監査対象外）。新規 scenario／output。**§32.41.13** 参照。
+
+**状態.** **実装前確定設計**は確定。**production 未変更**。**実装未着手**（test・新規 runner・再実験も未着手）。既存 600秒・50秒 runner／output／analysis は**変更しない**。
+
+**次の作業.** **§32.41.14** の**実装単位 1**（Node 属性と**共通判定** helper）。Cursor で実装する。**Copilot による文書差分・内容の独立確認**、**コミット**、**push** が完了するまで**コード実装へ進まない**。
+
+**本項の作成:** 上記 2  Markdown の追記のみ。コード、test、runner、simulation、Git は**行っていない**。
+
+**検索語:** 21.9.42、§32.41、実装前確定設計、Uターン、即時Uターン、逆方向Link、共通判定、fail-fast、Candidate局所計算、順位確定対象、順位確定対象外、保存済み進路、仮進路、BATCH Level 2、baseline、TVT取引当事者、route_next_link_choice、common-seed RNG、内部36 Node、外部24 OD Node、全車両、未実装、実装単位1
 
 ## 22. Schepperle・Böhm追加原文・PEXIC第二段階適用・正式再採点の完了（2026-11-27）
 
