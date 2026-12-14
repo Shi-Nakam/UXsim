@@ -1,0 +1,450 @@
+# TVT-MP 時間価値取引型交差点管理 詳細設計メモ 第6巻
+
+作成日: 2026-12-14
+
+本書は、内部交差点の**即時Uターン禁止**について、詳細設計第5巻 **§32.41** の実装前確定設計に対する**実装単位1〜9の実装記録**である。
+
+進捗の最新再開地点は `ORDER_EXCHANGE_PROGRESS_5.md` である。
+
+第5巻 §32.41.15 の「production 未変更」「実装未着手」「test 未着手」は **2026-12-09 時点の歴史**である。削除しない。最新の実装・検証状態は本書を参照する。
+
+## 1. 文書の目的と適用範囲
+
+本書の目的は、後日の新しい作業から即時Uターン禁止改修を正確に再開できるよう、次を残すことである。
+
+- 確定設計のうち、実装単位1〜9でコードになった契約
+- 実装した production 関数と接続箇所
+- 発見した不整合、原因、採用した修正
+- 専用testと方式別統合testで確認した範囲
+- 確認していない範囲
+- 未着手の実装単位10・11の再開条件
+
+適用範囲は即時Uターン禁止改修である。TVT-MP の経済評価、支払い、順位台帳、600秒・50秒の既存実験結果そのものは変更しない。
+
+新しいフェーズ名称は置かない。実装単位の番号は第5巻 **§32.41.14** の1〜11をそのまま使う。
+
+## 2. 第5巻との関係
+
+| 文書 | 役割 |
+|------|------|
+| `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md` **§32.40** | 即時Uターンの発見、600秒／50秒の件数、採用方針。歴史として維持 |
+| 同 **§32.41.2〜§32.41.16** | 実装前の確定設計。契約の正本。本文は書き換えない |
+| 同 **§32.41.15** | 当時は実装未着手。最新状態ではない |
+| 本書 | 実装単位1〜9の実装・修正・検証の記録 |
+| `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.42** | 実装着手前の進捗。歴史として維持 |
+| `ORDER_EXCHANGE_PROGRESS_5.md` | 実装単位1〜9完了時点の進捗 |
+
+第5巻の設計を、実装中に変更した箇所は **BATCH Level 2 の星型 mimic に対する Case E** だけである。共通判定 `Node.is_immediate_u_turn` の Node identity 契約自体は変えていない。変えたのは、星型 mimic では mimic Node 上の identity が実 World の Uターン関係を表さないため、**判定を実 World の Link へ戻してから同じ共通判定を呼ぶ**点である。
+
+第5巻 §32.41.2 に挙がる名称候補（`filter_outlinks_excluding_immediate_u_turn`、`require_route_is_not_prohibited_immediate_u_turn`）は設計時の候補名である。実装の共有入口は `Node.is_immediate_u_turn` であり、各方式の helper がそれを呼ぶ。
+
+## 3. 参照正本
+
+設計:
+
+- 第5巻 §32.41.2 属性と helper の役割
+- §32.41.3 共通判定（Node identity、self-loop 除外、平行 Link）
+- §32.41.4 新規選択時の候補除外
+- §32.41.5 保存済み進路は差し替えない
+- §32.41.6 仮進路
+- §32.41.8 fail-fast と隠れた fallback 禁止
+- §32.41.11 合法候補 0 件
+- §32.41.12 self-loop は禁止対象外
+- §32.41.13 test と監査
+- §32.41.14 実装単位
+- §32.41.15 当時の未着手状態（歴史）
+- §32.41.16 当時未確定だった項目
+
+進捗:
+
+- 第4巻 §21.9.42（実装着手前）
+- 第5巻（本書と対になる最新進捗）
+
+## 4. 実装単位1〜9の実装記録
+
+第5巻 §32.41.14 の順序に従う。実装単位10・11は未着手（本書 §13）。
+
+| 単位 | 内容 | 状態 |
+|------|------|------|
+| 1 | `prohibit_immediate_u_turn` と `is_immediate_u_turn` | 実装済み |
+| 2 | `route_next_link_choice` への接続 | 実装済み |
+| 3 | 共通判定・通常選択・合法候補0件・RNG・World copy の単体test | 実装済み |
+| 4 | Candidate 保存済み進路 | 実装済み |
+| 5 | Candidate unbound 仮進路 | 実装済み |
+| 6 | BATCH Level 2 固定進路 | 実装済み。のちに Case E へ接続 |
+| 7 | BATCH Level 2 仮進路 | 実装済み。のちに Case E へ接続 |
+| 8 | 最終 transfer 防御 | 実装済み。Level 2 は Case E へ接続 |
+| 9 | 方式別の小規模統合test | 実装済み。ただし §12 の未検証が残る |
+| 10 | 新規 runner で内部36 Node を禁止 | 未着手 |
+| 11 | 新規 scenario での再実験と比較 | 未着手 |
+
+変更した production は次の5ファイルである。未コミット。
+
+- `uxsim/uxsim.py`
+- `uxsim/order_control_tvt_mp_candidate_local_vehicle_advance.py`
+- `uxsim/order_control_tvt_mp_candidate_unbound_fcfs_transfer.py`
+- `uxsim/order_control_tvt_mp_candidate_binding_transfer.py`
+- `uxsim/order_control_batch_level_2_reference.py`
+
+`diagnostics` 内の古い Level 2 複製は変更していない。
+
+## 5. 共通Uターン判定
+
+実装は `Node.is_immediate_u_turn(current_inlink, candidate_outlink)`（`uxsim/uxsim.py`）である。
+
+判定は Link 名の文字列解析ではない。Node object identity（`is` / `is not`）を使う。
+
+`prohibit_immediate_u_turn` が False なら常に False を返す。これが禁止設定 False の後方互換である。既定値は False。
+
+True のとき、次をすべて満たすと True になる。
+
+1. `current_inlink.end_node is` この Node
+2. `current_inlink.start_node is not` この Node（self-loop はここで除外）
+3. `candidate_outlink.start_node is` この Node
+4. `candidate_outlink.end_node is current_inlink.start_node`
+
+平行する B→A が複数あっても、終端 Node が同じなら各 outlink が個別に True になる。最初の1本だけを禁止する実装にはしていない。
+
+self-loop（start と end が同じ Node）は §32.41.12 どおり禁止対象外である。専用の mimic 側判定式は追加していない。
+
+## 6. 方式別の実装
+
+### 6.1 通常 route choice と specified_route
+
+`Vehicle.route_next_link_choice` は、禁止対象 Node では Uターン outlink を候補から外したあと、既存の hard deterministic または確率選択を行う。指定経路（specified route）も、禁止 Uターンを隠れた fallback で復活させない。
+
+signalized UXsim、FCFS、TVT-MP 実 World の通常走行は、この選択を通る。
+
+### 6.2 Candidate 保存済み進路
+
+保存済み進路が禁止 Uターンなら、別 outlink へ差し替えない。`RuntimeError` で停止する。
+
+対象の主ファイルは `order_control_tvt_mp_candidate_local_vehicle_advance.py`。局所 Node は baseline snapshot の pickle 複製なので、実 Node の `prohibit_immediate_u_turn=True` は局所 Node へ属性として残る。
+
+### 6.3 Candidate unbound 仮進路
+
+保存済み進路がない車両は、構造上の合法 outlink から Uターンを除き、その後に容量・入口空間と Vehicle ID 剰余選択を行う。
+
+除外後に outlink が元からあるのに合法候補が 0 件なら `RuntimeError`。容量不足は待ちであり、Uターンの再許可ではない。
+
+対象の主ファイルは `order_control_tvt_mp_candidate_unbound_fcfs_transfer.py`。
+
+### 6.4 BATCH Level 2 固定進路と仮進路
+
+固定進路（kind A）は `_require_fixed_route_not_prohibited_immediate_u_turn`。禁止なら進路を kind B へ落とさず、Vehicle ID 仮進路へ fallback せず、clearance や容量不足より前に `RuntimeError` で停止する。
+
+仮進路（kind B）は `_structural_legal_outlinks_excluding_immediate_u_turn`。outlink.id 昇順、構造上合法と現在 acceptable の分離、流入容量、入口空間、Vehicle ID 剰余、`virtual_outlink_choices` の記録形式は維持する。構造上合法が 0 件なら `RuntimeError`。容量・入口空間不足で現在候補が 0 件なら `STOP_QUEUE`。
+
+正式 mimic では、これらの判定は §7 の Case E を通る。
+
+### 6.5 最終 transfer 防御
+
+防御は第二の進路選択ではない。禁止なら物理状態を書く前に停止し、別 outlink へ差し替えない。`route_next_link` も書き換えない。
+
+## 7. BATCH Level 2 Case E
+
+### 7.1 発見した構造
+
+正式 mimic は星型である。`_build_mimic_world` は次を作る。
+
+- 上流: ``_mimic_up_<実inlink名>``
+- 中央: 実 Node と同名の mimic Node
+- 下流: `_mimic_sink_<実outlink名>`
+
+実 World の A→B の直後の B→A は、mimic では次になる。
+
+- inlink: `_mimic_up_A_to_B` → 中央 B
+- outlink: 中央 B → `_mimic_sink_B_to_A`
+
+`is_immediate_u_turn` は「outlink の終端 Node が inlink の開始 Node と同一 object」かを見る。星型では開始 Node と終端 sink が別 object なので、mimic Node 上で呼んでも実 World の Uターンを True にできない。
+
+`prohibit_immediate_u_turn=True` を mimic Node へコピーするだけでは足りない。属性はコピー済みでも、Node identity が実 World と一致しない。
+
+### 7.2 採用した Case E
+
+`uxsim/order_control_batch_level_2_reference.py` のみを変更した。`Node.is_immediate_u_turn` の意味は変えていない。星型の長さ、自由流速度、容量、車線、clearance、sink、時間進行、RNG、Vehicle ID 剰余も変えていない。
+
+対応表:
+
+- 既存の `node_maps["real_to_mimic_link"]` は維持する。
+- `_build_mimic_world` がその逆写像 `mimic_to_real_link` を作る。Link object identity である。Link 名の解析では探さない。平行 Link も1本ずつ別 object として対応する。
+- 戻り値の `node_maps` とトップレベルに載せる。World 全体のグローバル変数や module 変数には置かない。1回の Level 2 推定の中だけで使う。
+
+引継ぎ:
+
+```
+estimate_order_control_batch_t_trigger_level_2_reference
+  → _run_limited_virtual_loop
+    → _serve_reference_batch_queue
+      → _evaluate_vehicle_reference
+        → _transfer_vehicle_reference
+```
+
+各段は keyword-only の `real_node` と `mimic_to_real_link` を渡す。正式入口は bundle の `node_maps` から取る。
+
+共通 helper:
+
+`_is_prohibited_immediate_u_turn_in_level_2`
+
+責務は1つである。mimic Link を実 Link へ戻し、`real_node.is_immediate_u_turn(real_inlink, real_outlink)` を呼ぶ。Uターンの Node 関係を helper 内に再実装しない。
+
+接続した3か所:
+
+1. 固定進路: `_require_fixed_route_not_prohibited_immediate_u_turn`
+2. 仮進路候補: `_structural_legal_outlinks_excluding_immediate_u_turn`
+3. 最終防御: `_require_level_2_transfer_not_prohibited_immediate_u_turn`
+
+例外:
+
+正式経路で `real_node` と `mimic_to_real_link` の片方だけ、または必要な mimic Link が map に無い場合は `RuntimeError`。Node 名、mimic Link 名、対応表の不整合を含める。
+
+次はしない。判定省略、False を返して通過、mimic Node への黙った fallback、Link 名からの推測、別 outlink の選択。
+
+手製 World の単体testとの互換:
+
+`real_node` と `mimic_to_real_link` は optional keyword-only である。両方省略のときだけ、その World 内の `Node.is_immediate_u_turn` を使う。実装単位6〜8の直接単体testは対応表を渡さない。正式 mimic 経路は必ず対応表を渡す。未指定の単体testと、正式経路で map が壊れた状態を同じ fallback にしない。
+
+self-loop:
+
+正式 `_build_mimic_world` は、同一 Link が inlink かつ outlink の self-loop を星型へ二重登録できない。Case E は判定式を mimic 側へ追加せず、実 Node の共通判定へ委譲する。self-loop の単体確認は identity map で共通判定を呼ぶ形に留まり、正式星型 mimic 上の self-loop 再現は未解決である。
+
+## 8. 最終 transfer 防御の対象6経路
+
+防御は通過を決めたあと、物理移動の前に置く。別の合法 outlink は選ばない。
+
+| # | 経路 | 実装 |
+|---|------|------|
+| 1 | 通常 merge、signalized UXsim、TVT-MP 実 World の共通 transfer | `Node._transfer_one_vehicle_between_links` が `Node._require_final_transfer_not_prohibited_immediate_u_turn` を `transfer_context="normal / shared transfer"` で呼ぶ |
+| 2 | 現行 BATCH service queue | `_serve_order_control_batch_service_queue_internal` が clearance・容量の前と、物理移動 `_transfer_vehicle` の両方で同 helper を `"BATCH service queue"` で呼ぶ |
+| 3 | FCFS clearance なし | `transfer_fcfs_no_clearance` が `"FCFS no-clearance"` で呼ぶ |
+| 4 | FCFS clearance あり | `transfer_fcfs_clearance` が `"FCFS clearance"` で呼ぶ |
+| 5 | Candidate binding と unbound の共通 transfer | `order_control_tvt_mp_candidate_binding_transfer._require_candidate_local_transfer_not_prohibited_immediate_u_turn`。`_transfer_one_vehicle_like_uxsim` の先頭で呼ぶ。局所 Node の `is_immediate_u_turn` を使う |
+| 6 | BATCH Level 2 transfer | `_require_level_2_transfer_not_prohibited_immediate_u_turn`。正式 mimic では Case E 経由で実 Node の `is_immediate_u_turn` を使う |
+
+1〜4は実 World の Node 上で共通判定を直接呼ぶ。5は局所コピー上の Node で呼ぶ。6は星型のため Case E で実 Link へ戻してから呼ぶ。
+
+## 9. BATCH Level 2 の kind B と通常形成の区別
+
+未到着車両を BATCH へ登録すること自体は、正式形成で可能である。候補抽出 `get_order_control_batch_candidates_by_inlink` は `incoming_vehicles` ではなく inlink 上の車両を見る。`earliest_arrival_timestep <= t_trigger` かつ未割当が条件である。trigger 自体は到着済み（`incoming_vehicles`）に限る。
+
+一方、`transfer_batch` は service queue 先頭車両が `incoming_vehicles` に無いとき `head_arrival_wait` とし、新規形成を始めない。したがって Level 2（`form_order_control_batch` → `_resolve_order_control_batch_t_trigger` の level 2）も、その時点では呼ばれない。
+
+そのため、未到着車両を queue 先頭へ手動登録し、`estimate_order_control_batch_t_trigger_level_2_reference` を直接呼ぶ test は、**正式 Level 2 API の内部契約**である。通常の `transfer_batch` からその snapshot で新規形成が起動することの検証ではない。
+
+該当 test 名:
+
+`test_level_2_api_contract_kind_b_excludes_prohibited_u_turn`
+
+（`tests/test_batch_level_2_mimic_u_turn_setting.py`）
+
+原典調査で、次の条件が揃えば通常経路から Level 2 が既存 queue の未到着 kind B を見る余地がある、と整理した。ただしこの統合 test は未作成・未実行である。
+
+- 先頭 unit は到着済み（`head_arrival_wait` が立たない）
+- 未到着 X は後続 unit
+- `batch_size >= 2` で、trigger inlink の候補数が batch_size 未満なら別 inlink まで登録が進む
+- 先行通過による clearance 未充足で、登録直後の serve が先頭を空にせず queue を残す
+- 後の時刻に別 inlink の未割当 trigger Y が到着し、形成が Level 2 を呼ぶ
+- X の `route_next_link` が現在 inlink 自身なら kind B。outlink を既に持っていれば kind A になる
+- 自由流どおりに既に着いているはずの車両を「未到着のまま候補」にするには、遅延した未到着である必要がある
+
+この条件付き構成を、実装済みの統合 test と混同しない。
+
+## 10. test 一覧と検証結果
+
+新規 test ファイルは次の9件である。未コミット。
+
+1. ``tests/test_immediate_u_turn_prohibition.py``
+2. `tests/test_tvt_mp_candidate_saved_route_u_turn_prohibition.py`
+3. `tests/test_tvt_mp_candidate_unbound_route_u_turn_prohibition.py`
+4. `tests/test_batch_level_2_fixed_route_u_turn_prohibition.py`
+5. `tests/test_batch_level_2_provisional_route_u_turn_prohibition.py`
+6. `tests/test_batch_level_2_mimic_u_turn_setting.py`
+7. `tests/test_final_transfer_u_turn_defense.py`
+8. `tests/test_immediate_u_turn_integration.py`
+9. `tests/test_tvt_mp_candidate_u_turn_integration.py`
+
+利用者 Terminal で、今回の専用・統合 test は **81 passed in 16.86s** である。`git diff --check` は exit code 0 である。
+
+これはリポジトリ全 test の合格ではない。全 test は未実行である。
+
+### 10.1 実装単位9で確認した方式
+
+`tests/test_immediate_u_turn_integration.py` と Candidate 専用ファイルで、次を小規模 World の正式入口から確認した。
+
+- 標準 UXsim（`World.exec_simulation`）
+- signalized UXsim
+- FCFS（clearance 既定1、および clearance 0）
+- 現行 BATCH（service queue。Level 2 推定そのものはこの統合の必須条件にしていない）
+- TVT-MP 実 World
+- TVT-MP baseline fork（`run_snapshot_fixed_baseline_fork`）
+- TVT-MP Candidate 局所計算（別ファイル。§10.3）
+- 禁止設定 False のとき、唯一の outlink が Uターンなら従来どおり使う後方互換
+
+### 10.2 signalized の研究設定と、統合 test が確認した範囲
+
+研究ネットワークの信号設定として記録する値は次である。
+
+- `signal=(59, 0, 59, 0)`
+- 東西: `signal_group=0`
+- 南北: `signal_group=2`
+- offset 式: `((row + column) % 4) * (sum(SIGNAL_SETTING) / 4)`
+- その式が作る offset の4種類: `0`、`29.5`、`59`、`88.5`
+
+全交差点 offset=0 は別 trial 条件である。基本設定の4種類と混同しない。
+
+実装単位9の赤信号統合 test が確認したのは、`signal=[59, 0, 59, 0]` と `signal_offset=59.0` の1条件である。赤の間は B で待ち、その後に合法な B→C へ入り、目的地到着で `state=="end"` になる。B→A には入らない。4種類の offset をこの test だけで網羅した、とは記録しない。
+
+### 10.3 TVT-MP Candidate 局所計算の統合 test
+
+ファイル: `tests/test_tvt_mp_candidate_u_turn_integration.py`
+
+関数: `test_tvt_mp_candidate_local_integration_preserves_u_turn_prohibition`
+
+構成:
+
+- 単一十字路。中央 `intersection` のみ `prohibit_immediate_u_turn=True`
+- 周辺 north / east / south / west は禁止対象外
+- 参加8台、2波。buyer / seller は test が指定しない
+- `evaluation_end=50`
+- `baseline_horizon=20`
+- `tmax=75`（評価終了後も horizon 分の余裕）
+- `max_candidate_visit_count=8`
+- `deltan=1`、`reaction_time=1`、単車線
+
+入口は `World.exec_simulation` である。評価終了が設定されているとき、production は各 timestep で `run_tvt_mp_driver` を呼ぶ。test は Candidate 形成関数や局所計算関数を直接呼ばず、mock もしない。
+
+確認に使った記録は `build_tvt_mp_research_output` の戻り値である。
+
+- transaction が1件以上あること（選定された Candidate の証拠）
+- buyer と seller が visit の role に現れること
+- `candidate_passage_timestep is not None` の visit が1件以上あること（局所計算が通過時刻を残した証拠）
+- 実 World の旅行ログで、中央 inlink の直後が逆方向 outlink ではないこと
+- 合法な `intersection_to_*` 通過があること
+- 研究 visit の `predicted_route_next_link_name`（あれば formal / actual も）が、その車の出発方向に対応する即時Uターン outlink ではないこと
+
+局所 World の中の全 Link 通過先を、局所 Link object 単位で直接監査してはいない。研究 visit の予測進路名は、選定取引に載った visit の記録である。
+
+### 10.4 BATCH Level 2 の test が通した経路
+
+`tests/test_batch_level_2_mimic_u_turn_setting.py` には次が含まれる。
+
+- 正式 `_build_mimic_world` による禁止属性 True / False のコピー
+- Case E helper による A→B→A 禁止と A→B→C 許可
+- 平行 B→A をすべて禁止
+- 対応表の欠落は `RuntimeError`
+- 固定進路・仮進路フィルタ・最終防御を、正式 mimic bundle 上の production helper で検査
+- 合法な固定進路 trigger について `estimate_order_control_batch_t_trigger_level_2_reference` を直接呼び、通過と実 World 不変を確認
+- kind B は §9 の API 内部契約 test。通常 `transfer_batch` 到達の統合ではない
+
+実装単位6〜8の手製 World test は、対応表なしの optional 引数のまま維持している。
+
+## 11. 発見した問題と修正履歴
+
+結果だけでなく、原因と修正理由を残す。
+
+### 11.1 Candidate 直接 scan test の累積配列
+
+原因: 直接 scan は simulation loop が現在時刻の `cum_arrival` / `cum_departure` 要素を足す前の状態で helper を呼んでいた。
+
+修正: test 側で現在時刻分の累積要素を用意した。production の累積更新契約は変えていない。
+
+### 11.2 mimic への禁止属性コピー不足
+
+原因: `_build_mimic_world` が中央 Node を作るとき `prohibit_immediate_u_turn` を渡していなかった。
+
+修正: 実 Node の値を mimic Node 生成時にコピーする。これだけでは星型の identity 不一致は残る（次項）。
+
+### 11.3 星型による Node identity 判定の不成立
+
+原因: §7.1。mimic の上流 Node と sink Node は実 World の A と同一 object ではない。
+
+修正前の失敗例: mimic Node の `is_immediate_u_turn` を直接呼び、True を期待する test。星型を維持する限り、その期待は production 契約と合わない。
+
+### 11.4 Case E
+
+原因: 属性コピーでは Uターン関係が復元できない。
+
+修正: §7.2。星型は維持し、判定だけ実 Link へ戻す。正式経路の map 欠落は停止。手製 test は optional 引数で従来判定を残す。
+
+### 11.5 実装単位6の古い段階 test
+
+原因: 実装単位7で kind B の仮進路除外を入れたあと、単位6の test が「kind B は Uターンをそのまま選ぶ」という古い段階の期待を残していた。
+
+修正: その test の期待を、単位7の最新契約（Uターン除外後の合法 outlink）へ更新した。単位6の固定進路契約は維持した。
+
+### 11.6 signalized 赤信号 test の終了条件
+
+原因: B→C へ入った時点で loop を break していた。進入と目的地到着は別であり、`state=="end"` の前に assert していた。
+
+修正: `state=="end"` まで `exec_simulation` を続ける。赤待機、B→A 不使用、B→C 進入の確認は維持した。
+
+### 11.7 baseline fork test の手動状態変更
+
+原因: A→B 進入後に `x`、`link_arrival_time`、`arrival_time`、`arrival_tiebreaker`、`incoming_vehicles` を test が書き換えていた。未到着の current visit は production が最初から arrival を None にする。
+
+修正: 手動変更を削除し、simulation が作った未到着 snapshot のまま `run_snapshot_fixed_baseline_fork` を呼ぶ。horizon は 30 のまま。
+
+### 11.8 Candidate 統合 test のコメント構文
+
+原因: import 直後の説明文が `#` なしで文になっていた。
+
+修正: その2行をコメントにした。交通条件と assert は変えていない。
+
+### 11.9 Candidate 統合 test の Analyzer 初期化
+
+原因: 統合 test の World 構築で Analyzer 初期化が研究 runner と同じ前提を満たさず、実行時に落ちる状態があった。
+
+修正: test の World 構築側で Analyzer を初期化できる形へ合わせた。production の Analyzer 契約は変えていない。局所計算の中身の監査範囲は §10.3 のままである。
+
+## 12. 未検証事項
+
+次は未実施である。検証済みと書かない。
+
+- Candidate 局所 World 内の全 Link 通過先の直接監査
+- BATCH Level 2 kind B を、通常 `transfer_batch` から Level 2 が起動する snapshot で通す統合 test
+- 正式星型 mimic 上への self-loop 構築（既存の同名 Link 二重追加制約）
+- `diagnostics` 内の古い Level 2 複製の追従
+- リポジトリ全 test
+- 実装単位10
+- 実装単位11
+- Git add、commit、push
+
+第5巻 §32.41.16 に残っていた「設定 API の正式名」「例外文の最終テンプレート」「正式監査 JSON のキー名」は、実装単位10・11の runner と再実験でまだ閉じていない。実装単位1〜9は Node コンストラクタ引数 `prohibit_immediate_u_turn` と `RuntimeError` メッセージで動いている。監査 JSON キーは未作成である。
+
+## 13. 実装単位10・11の再開情報
+
+### 13.1 実装単位10（未着手）
+
+新規 runner を作る。6×6 grid の内部36 Node に `prohibit_immediate_u_turn=True` を設定する。外部24 OD Node は禁止対象外である。
+
+既存 runner と既存 output は変更しない。
+
+### 13.2 実装単位11（未着手）
+
+新規 scenario と新規 output directory で再実験する。既存の600秒・50秒 output は変更しない。
+
+監査・比較の対象:
+
+- 内部 Node の即時Uターン Vehicle 数 0
+- 内部 Node の即時Uターン事象数 0
+- `route_audit_identity` 上の内部 Node 逆方向隣接対 0
+- 全車完走
+- traffic clearance
+- FIFO
+- transaction
+- AWT
+- AWWT
+- Route-Conditional AWT / AWWT
+- actual travel time
+- detour
+- FCFS 比遅延の p90 / p95 / p99 / 最大
+- 120秒超、180秒超
+- VOT 上位10%と1%
+
+50秒設定の最終評価（positive / negative / mixed）は第5巻 §32.40 の保留のままである。単位11の前に、禁止を有効にした新規 output で比較する。
+
+## 14. 検索語
+
+即時Uターン、Uターン禁止、`prohibit_immediate_u_turn`、`is_immediate_u_turn`、Node identity、self-loop、平行Link、保存済み進路、仮進路、fail-fast、最終transfer防御、`_require_final_transfer_not_prohibited_immediate_u_turn`、FCFS no-clearance、FCFS clearance、BATCH service queue、Candidate local transfer、BATCH Level 2、星型 mimic、`_mimic_up_`、`_mimic_sink_`、Case E、`mimic_to_real_link`、`real_to_mimic_link`、`_is_prohibited_immediate_u_turn_in_level_2`、kind A、kind B、`head_arrival_wait`、`transfer_batch`、`test_level_2_api_contract_kind_b_excludes_prohibited_u_turn`、signal `(59, 0, 59, 0)`、signal_group 0、signal_group 2、offset 0、29.5、59、88.5、内部36 Node、外部24 OD Node、実装単位9、実装単位10、実装単位11、81 passed、全test未実行
+
+関連語: 折返し、逆方向Link、即時折返し、u-turn、immediate U-turn、星型局所ネットワーク、mimic World、正式推定入口、API内部契約、通常形成到達

@@ -102,7 +102,7 @@ class Node:
 
     Optional research attributes for intersection order control: order_control_type, batch_size, transaction_case, order_control_eligible, order_control_batch_t_trigger_level.
     """
-    def __init__(s, W: "World", name: str, x: float, y: float, signal: list[float]=[0], signal_offset: float=0, signal_offset_old: float|None=None, flow_capacity: float|None=None, number_of_lanes: int|None=None, auto_rename=False, attribute=None, user_attribute=None, user_function=None, order_control_type="none", batch_size=1, transaction_case=None, order_control_eligible=False, order_control_batch_t_trigger_level=1, order_control_batch_virtual_horizon=30):
+    def __init__(s, W: "World", name: str, x: float, y: float, signal: list[float]=[0], signal_offset: float=0, signal_offset_old: float|None=None, flow_capacity: float|None=None, number_of_lanes: int|None=None, auto_rename=False, attribute=None, user_attribute=None, user_function=None, order_control_type="none", batch_size=1, transaction_case=None, order_control_eligible=False, order_control_batch_t_trigger_level=1, order_control_batch_virtual_horizon=30, prohibit_immediate_u_turn=False):
         """
         Create a node.
 
@@ -153,6 +153,8 @@ class Node:
             Whether this node is eligible for intersection order control (research use). Default is False.
         order_control_batch_t_trigger_level : int, optional
             Estimator level used to calculate the planned trigger-passage timestep when forming a BATCH at this node. Default is 1.
+        prohibit_immediate_u_turn : bool, optional
+            If True, vehicles may not leave this node on an outlink that immediately returns to the node they entered from (immediate U-turn at this node). Default is False (U-turns allowed, same as legacy UXsim).
 
         Notes
         -----
@@ -235,6 +237,9 @@ class Node:
         if not isinstance(order_control_eligible, bool):
             raise ValueError("order_control_eligible must be a bool.")
 
+        if not isinstance(prohibit_immediate_u_turn, bool):
+            raise ValueError("prohibit_immediate_u_turn must be a bool.")
+
         if order_control_type != "none" and not order_control_eligible:
             raise ValueError(
                 'A node must be order_control_eligible=True before using fcfs, batch, or time_value order control.'
@@ -267,6 +272,7 @@ class Node:
         s.order_control_eligible = order_control_eligible
         s.order_control_batch_t_trigger_level = order_control_batch_t_trigger_level
         s.order_control_batch_virtual_horizon = order_control_batch_virtual_horizon
+        s.prohibit_immediate_u_turn = prohibit_immediate_u_turn
         # World共通のorder-control clearance設定を、Nodeごとの参照値として保持する。
         # last_order_control_* は、clearance-awareなorder-control transferで、
         # 直近にこのNodeへ進入したVehicleのinlinkと進入タイムステップを記録するための初期値。
@@ -342,6 +348,25 @@ class Node:
     
     def __repr__(s):
         return f"<Node {s.name}>"
+
+    def is_immediate_u_turn(s, current_inlink, candidate_outlink):
+        """
+        Return True if candidate_outlink is an immediate U-turn at this node for current_inlink.
+
+        Uses node object identity (``is`` / ``is not``), not link names. Self-loops on
+        current_inlink (start and end node both this node) are not immediate U-turns.
+        """
+        if not s.prohibit_immediate_u_turn:
+            return False
+        if current_inlink.end_node is not s:
+            return False
+        if current_inlink.start_node is s:
+            return False
+        if candidate_outlink.start_node is not s:
+            return False
+        if candidate_outlink.end_node is not current_inlink.start_node:
+            return False
+        return True
 
     def signal_control(s):
         """
@@ -1639,6 +1664,12 @@ class Node:
             )
 
         def _transfer_vehicle(veh, inlink, outlink):
+            s._require_final_transfer_not_prohibited_immediate_u_turn(
+                veh,
+                inlink,
+                outlink,
+                "BATCH service queue",
+            )
             inlink.cum_departure[-1] += s.W.DELTAN
             outlink.cum_arrival[-1] += s.W.DELTAN
             inlink.traveltime_actual[
@@ -1724,6 +1755,15 @@ class Node:
 
                 _validate_service_unit_arrived_vehicle(veh, service_unit)
                 outlink = veh.route_next_link
+
+                # Check the attempted move before clearance, capacity, and
+                # baseline passage prepare, so a prohibited U-turn is not a wait.
+                s._require_final_transfer_not_prohibited_immediate_u_turn(
+                    veh,
+                    inlink,
+                    outlink,
+                    "BATCH service queue",
+                )
 
                 if not _clearance_satisfied(inlink):
                     clearance_stop = True
@@ -1942,6 +1982,12 @@ class Node:
                 continue
             outlink = veh.route_next_link
             inlink = veh.link
+            s._require_final_transfer_not_prohibited_immediate_u_turn(
+                veh,
+                inlink,
+                outlink,
+                "FCFS no-clearance",
+            )
 
             if (
                 outlink != None
@@ -2113,6 +2159,12 @@ class Node:
             current_inlink = veh.link
             outlink = veh.route_next_link
             inlink = current_inlink
+            s._require_final_transfer_not_prohibited_immediate_u_turn(
+                veh,
+                current_inlink,
+                outlink,
+                "FCFS clearance",
+            )
 
             judgment = s._fcfs_clearance_passage_judgment(veh)
             if judgment == "not_in_incoming":
@@ -2229,6 +2281,26 @@ class Node:
 
         s.incoming_vehicles = []
 
+    def _require_final_transfer_not_prohibited_immediate_u_turn(
+        s, vehicle, inlink, outlink, transfer_context
+    ):
+        """Stop before a final transfer if the move is a prohibited immediate U-turn.
+
+        This is a defense check, not a second route choice. A legal move returns
+        without changing state. A prohibited U-turn is not replaced, and
+        route_next_link is not rewritten.
+        """
+        if outlink is None:
+            return
+        if not s.is_immediate_u_turn(inlink, outlink):
+            return
+        raise RuntimeError(
+            f"final transfer defense ({transfer_context}) at node {s.name!r}: "
+            f"Vehicle {vehicle.name!r} from inlink {inlink.name!r} to outlink "
+            f"{outlink.name!r} is a prohibited immediate U-turn. "
+            "Another outlink is not chosen, and route_next_link is not rewritten."
+        )
+
     def _transfer_one_vehicle_between_links(s, vehicle, inlink, outlink):
         """
         Move one vehicle from inlink to outlink.
@@ -2240,6 +2312,12 @@ class Node:
         inlink and outlink are the objects from before the move. They are not
         read again from vehicle.link after vehicle.link changes.
         """
+        s._require_final_transfer_not_prohibited_immediate_u_turn(
+            vehicle,
+            inlink,
+            outlink,
+            "normal / shared transfer",
+        )
         baseline_collector = s.W._order_control_baseline_collector
         pending_passage_record = None
         if baseline_collector is not None:
@@ -3923,6 +4001,27 @@ class Vehicle:
                 if len(outlinks) == 0:
                     s.route_next_link = None
                 else:
+                    current_node = s.link.end_node
+                    current_inlink = s.link
+                    legal_outlinks = []
+                    for candidate_outlink in outlinks:
+                        if not current_node.is_immediate_u_turn(
+                            current_inlink,
+                            candidate_outlink,
+                        ):
+                            legal_outlinks.append(candidate_outlink)
+
+                    if len(legal_outlinks) == 0:
+                        raise ValueError(
+                            f"Vehicle {s.name} on link {s.link.name} at node "
+                            f"{current_node.name}: immediate U-turn prohibition "
+                            "left no legal candidate outlink. This is not a "
+                            "successful in-trip route choice, so "
+                            "current_link_route_choice_attempt_count is not "
+                            "increased."
+                        )
+
+                    outlinks = legal_outlinks
                     #if links_prefer is given and available at the node, select only from the links in the list. if links_avoid is given, select links not in the list.
                     if set(outlinks) & set(s.links_prefer):
                         outlinks = sorted(set(outlinks) & set(s.links_prefer), key=lambda l:l.name)
@@ -3998,8 +4097,18 @@ class Vehicle:
             outlinks = list(s.link.end_node.outlinks.values())
             if len(outlinks):
                 number_of_traveled_links = len(s.log_t_link)-1
-                if s.specified_route[number_of_traveled_links] in outlinks:
-                    s.route_next_link = s.specified_route[number_of_traveled_links]
+                specified_next_link = s.specified_route[number_of_traveled_links]
+                if specified_next_link in outlinks:
+                    current_node = s.link.end_node
+                    if current_node.is_immediate_u_turn(s.link, specified_next_link):
+                        raise ValueError(
+                            f"Vehicle {s.name}: specified_route requires next "
+                            f"link {specified_next_link.name}, which is a "
+                            f"prohibited immediate U-turn at node "
+                            f"{current_node.name} from link {s.link.name}. "
+                            "Another outlink is not chosen automatically."
+                        )
+                    s.route_next_link = specified_next_link
                 else:
                     raise ValueError(f"Vehicle {s.name}: specified route {s.specified_route} is inconsistent at the current link {s.link}. Debug info: {number_of_traveled_links=}, {outlinks=}")
             else:
@@ -4508,7 +4617,7 @@ class World:
         # Baseline driver connection is a later implementation unit.
         W._order_control_baseline_downstream_boundary_observer = None
 
-    def addNode(W, name: str, x: float, y: float, signal: list[float]=[0], signal_offset: float=0, signal_offset_old: float|None=None, flow_capacity: float|None=None, number_of_lanes: int=None, auto_rename=False, attribute=None, user_attribute=None, user_function=None, order_control_type="none", batch_size=1, transaction_case=None, order_control_eligible=False, order_control_batch_t_trigger_level=1, order_control_batch_virtual_horizon=30) -> Node:
+    def addNode(W, name: str, x: float, y: float, signal: list[float]=[0], signal_offset: float=0, signal_offset_old: float|None=None, flow_capacity: float|None=None, number_of_lanes: int=None, auto_rename=False, attribute=None, user_attribute=None, user_function=None, order_control_type="none", batch_size=1, transaction_case=None, order_control_eligible=False, order_control_batch_t_trigger_level=1, order_control_batch_virtual_horizon=30, prohibit_immediate_u_turn=False) -> Node:
         """
         Add a node to world.
 
@@ -4557,6 +4666,8 @@ class World:
             Whether this node is eligible for intersection order control (research use). Default is False.
         order_control_batch_t_trigger_level : int, optional
             Estimator level used to calculate the planned trigger-passage timestep when forming a BATCH at this node. Default is 1.
+        prohibit_immediate_u_turn : bool, optional
+            If True, vehicles may not leave this node on an outlink that immediately returns to the node they entered from (immediate U-turn at this node). Default is False (U-turns allowed, same as legacy UXsim).
 
         Notes
         -----
@@ -4573,7 +4684,7 @@ class World:
         signal_t : float
             The elapsed time since the current signal phase started. When it is larger than `Link.signal[Link.signal_phase]`, the phase changes to the next one.
         """
-        return Node(W, name, x, y, signal=signal, signal_offset=signal_offset, signal_offset_old=signal_offset_old, flow_capacity=flow_capacity, number_of_lanes=number_of_lanes, auto_rename=auto_rename, attribute=attribute, user_attribute=user_attribute, user_function=user_function, order_control_type=order_control_type, batch_size=batch_size, transaction_case=transaction_case, order_control_eligible=order_control_eligible, order_control_batch_t_trigger_level=order_control_batch_t_trigger_level, order_control_batch_virtual_horizon=order_control_batch_virtual_horizon)
+        return Node(W, name, x, y, signal=signal, signal_offset=signal_offset, signal_offset_old=signal_offset_old, flow_capacity=flow_capacity, number_of_lanes=number_of_lanes, auto_rename=auto_rename, attribute=attribute, user_attribute=user_attribute, user_function=user_function, order_control_type=order_control_type, batch_size=batch_size, transaction_case=transaction_case, order_control_eligible=order_control_eligible, order_control_batch_t_trigger_level=order_control_batch_t_trigger_level, order_control_batch_virtual_horizon=order_control_batch_virtual_horizon, prohibit_immediate_u_turn=prohibit_immediate_u_turn)
 
     def set_order_control_for_nodes(W, node_names, order_control_type="none", batch_size=1, transaction_case=None, order_control_batch_t_trigger_level=1, order_control_batch_virtual_horizon=30):
         """

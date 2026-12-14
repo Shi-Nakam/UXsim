@@ -435,8 +435,18 @@ def _binding_visit_for_new_arrival(candidate_local_state, vehicle):
     return matched_visit
 
 
-def _require_binding_outlink_of_target_node(target_node, local_world, route_name: str):
-    """Resolve one binding route to the copied outlink of this target node."""
+def _require_binding_outlink_of_target_node(
+    target_node,
+    local_world,
+    route_name: str,
+    current_inlink,
+    vehicle_name: str,
+):
+    """Resolve one binding route to the copied outlink of this target node.
+
+    After the outlink is resolved, a prohibited immediate U-turn is rejected
+    with the shared Node check. The saved route is not replaced.
+    """
     node_name = target_node.name
     if not isinstance(route_name, str) or route_name == "":
         raise RuntimeError(
@@ -459,6 +469,13 @@ def _require_binding_outlink_of_target_node(target_node, local_world, route_name
         raise RuntimeError(
             f"Node {node_name!r}: binding route {route_name!r} does not leave "
             "the copied target Node."
+        )
+    if target_node.is_immediate_u_turn(current_inlink, outlink):
+        raise RuntimeError(
+            f"Node {node_name!r}: Vehicle {vehicle_name!r} saved route "
+            f"{route_name!r} from inlink {current_inlink.name!r} is a "
+            "prohibited immediate U-turn. The saved route is not replaced "
+            "with another outlink."
         )
     return outlink
 
@@ -502,6 +519,8 @@ def apply_initial_arrived_binding_routes(
             target_node,
             local_world,
             binding_visit.route_next_link_name,
+            local_vehicle.link,
+            local_vehicle.name,
         )
         pending_assignments.append((local_vehicle, outlink))
 
@@ -573,6 +592,8 @@ def _apply_current_target_binding_route(candidate_local_state, vehicle) -> None:
         candidate_local_state.target_node,
         candidate_local_state.local_world,
         binding_visit.route_next_link_name,
+        vehicle.link,
+        vehicle.name,
     )
     vehicle.route_next_link = outlink
 

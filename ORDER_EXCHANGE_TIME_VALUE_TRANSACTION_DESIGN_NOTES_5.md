@@ -19985,3 +19985,9 @@ BATCH 本体大規模改修、BATCH ベース TVT-MP、全 World 仮想 BATCH �
 - 正式監査 JSON のキー名（内部 Uターン 0 の保存形式）
 
 **検索語:** §32.41、実装前確定設計、共通判定、fail-fast、保存済み進路、仮進路、Candidate局所計算、BATCH Level 2、route_next_link_choice、common-seed RNG、内部36 Node、外部24 OD Node、全車両、TVT取引当事者、未実装、実装単位1、§21.9.42
+
+## 第6巻への参照（2026-12-14）
+
+本巻は歴史的記録として維持する。本文は削除しない。§32.41.15 の「production 未変更」「実装未着手」は 2026-12-09 時点の状態である。
+
+即時Uターン禁止改修の実装単位1〜9の最新実装・検証状態は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を参照する。進捗は `ORDER_EXCHANGE_PROGRESS_5.md` を参照する。

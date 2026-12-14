@@ -209,6 +209,28 @@ def _require_current_visit_matches_binding_visit(
         )
 
 
+def _require_candidate_local_transfer_not_prohibited_immediate_u_turn(
+    target_node,
+    local_vehicle,
+    inlink,
+    outlink,
+) -> None:
+    """Stop before a Candidate local transfer if the move is a prohibited U-turn.
+
+    This is a defense check, not a second route choice. A prohibited U-turn is
+    not replaced, and route_next_link is not rewritten.
+    """
+    if not target_node.is_immediate_u_turn(inlink, outlink):
+        return
+    raise RuntimeError(
+        f"final transfer defense (Candidate local transfer) at node "
+        f"{target_node.name!r}: Vehicle {local_vehicle.name!r} from inlink "
+        f"{inlink.name!r} to outlink {outlink.name!r} is a prohibited "
+        "immediate U-turn. Another outlink is not chosen, and "
+        "route_next_link is not rewritten."
+    )
+
+
 def _transfer_one_vehicle_like_uxsim(
     *,
     target_node,
@@ -223,6 +245,12 @@ def _transfer_one_vehicle_like_uxsim(
     The order matches ``Node.transfer`` and BATCH ``_transfer_vehicle_reference``.
     It does not end a trip, choose a new route, or clear every incoming vehicle.
     """
+    _require_candidate_local_transfer_not_prohibited_immediate_u_turn(
+        target_node,
+        local_vehicle,
+        inlink,
+        outlink,
+    )
     deltan = local_world.DELTAN
     virtual_time_seconds = local_world.T * local_world.DELTAT
     if len(inlink.vehicles) == 0 or inlink.vehicles[0] is not local_vehicle:

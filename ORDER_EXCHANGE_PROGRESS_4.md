@@ -3380,3 +3380,9 @@ Schepperle・Böhm系列の第一段階採点を、追加原文のあとで変�
 Git現在地は、branch `feature/common-seed-rng-foundation`、基準HEAD `aea2a95e91613ee7eef285bfc99d1a7fc86f38dc`、originも同じcommitである。今回の先行研究メモは未commitである。Git add、commit、pushは未実施である。
 
 実装・実証側の正本と、文献側の正本は別である。文献調査を再開するときは、本§22、詳細正本§23と§24、FRAMEWORK§5Eを読む。実装・実証へ戻るときは§21と、対応する実装・実証正本を読む。自研究側の最新数値は本節にない。
+
+## 第5巻への参照（2026-12-14）
+
+本巻は歴史的記録として維持する。本文は削除しない。§21.9.42 の即時Uターン禁止は、実装着手前の記録である。
+
+即時Uターン禁止改修の最新進捗は `ORDER_EXCHANGE_PROGRESS_5.md` を参照する。実装単位1〜9の技術記録は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を参照する。

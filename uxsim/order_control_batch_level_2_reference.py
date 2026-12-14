@@ -54,6 +54,8 @@ def estimate_order_control_batch_t_trigger_level_2_reference(
         virtual_horizon,
         snapshot_route_states=mimic_bundle["snapshot_route_states"],
         mimic_to_real_vehicle=mimic_bundle["mimic_to_real_vehicle"],
+        real_node=mimic_bundle["node_maps"]["real_node"],
+        mimic_to_real_link=mimic_bundle["node_maps"]["mimic_to_real_link"],
     )
     t_virtual_trigger = loop_result["t_virtual_trigger"]
     simulated_timestep_count = loop_result["simulated_timestep_count"]
@@ -337,6 +339,7 @@ def _build_mimic_world(real_node, real_trigger_vehicle, *, mimic_random_seed):
         order_control_batch_t_trigger_level=real_node.order_control_batch_t_trigger_level,
         flow_capacity=real_node.flow_capacity,
         number_of_lanes=real_node.number_of_lanes,
+        prohibit_immediate_u_turn=real_node.prohibit_immediate_u_turn,
     )
     mimic_node.order_control_clearance_timesteps = real_node.order_control_clearance_timesteps
     node_maps["real_to_mimic_node"][real_node] = mimic_node
@@ -420,6 +423,11 @@ def _build_mimic_world(real_node, real_trigger_vehicle, *, mimic_random_seed):
     mimic_to_real_vehicle = {
         mimic_veh: real_veh for real_veh, mimic_veh in real_to_mimic_vehicle.items()
     }
+    mimic_to_real_link = {
+        mimic_link: real_link
+        for real_link, mimic_link in node_maps["real_to_mimic_link"].items()
+    }
+    node_maps["mimic_to_real_link"] = mimic_to_real_link
     snapshot_route_states = {
         mimic_veh: _snapshot_route_state_from_real(
             real_veh, real_node, node_maps["real_to_mimic_link"]
@@ -433,6 +441,7 @@ def _build_mimic_world(real_node, real_trigger_vehicle, *, mimic_random_seed):
         "mimic_trigger": mimic_trigger,
         "node_maps": node_maps,
         "mimic_to_real_vehicle": mimic_to_real_vehicle,
+        "mimic_to_real_link": mimic_to_real_link,
         "snapshot_route_states": snapshot_route_states,
     }
 
@@ -770,14 +779,93 @@ def _outlink_has_entrance_space(outlink, mimic_W):
     )
 
 
-def _get_acceptable_outlinks(mimic_node, mimic_W):
-    acceptable = []
-    for outlink in sorted(mimic_node.outlinks.values(), key=lambda link: link.id):
+def _is_prohibited_immediate_u_turn_in_level_2(
+    mimic_node,
+    mimic_inlink,
+    mimic_outlink,
+    *,
+    real_node=None,
+    mimic_to_real_link=None,
+):
+    """Return whether the mimic move is a prohibited immediate U-turn.
+
+    Formal mimic Worlds are star-shaped, so Node identity on the mimic side
+    does not match the real World. When real_node and mimic_to_real_link are
+    both given, map the mimic links back to real links and use the real Node
+    shared check. When both are omitted, use the mimic Node check for the
+    older hand-built unit tests. A partial mapping is an error.
+    """
+    if real_node is None and mimic_to_real_link is None:
+        return mimic_node.is_immediate_u_turn(mimic_inlink, mimic_outlink)
+
+    if real_node is None or mimic_to_real_link is None:
+        raise RuntimeError(
+            f"BATCH Level 2 node {mimic_node.name!r}: immediate U-turn "
+            "judgment received an incomplete real-World link mapping. "
+            "Both real_node and mimic_to_real_link are required together."
+        )
+
+    if mimic_inlink not in mimic_to_real_link:
+        raise RuntimeError(
+            f"BATCH Level 2 node {mimic_node.name!r}: mimic inlink "
+            f"{mimic_inlink.name!r} is missing from mimic_to_real_link."
+        )
+    if mimic_outlink not in mimic_to_real_link:
+        raise RuntimeError(
+            f"BATCH Level 2 node {mimic_node.name!r}: mimic outlink "
+            f"{mimic_outlink.name!r} is missing from mimic_to_real_link."
+        )
+
+    real_inlink = mimic_to_real_link[mimic_inlink]
+    real_outlink = mimic_to_real_link[mimic_outlink]
+    return real_node.is_immediate_u_turn(real_inlink, real_outlink)
+
+
+def _structural_legal_outlinks_excluding_immediate_u_turn(
+    mimic_node,
+    current_inlink,
+    *,
+    real_node=None,
+    mimic_to_real_link=None,
+):
+    """Outlinks that are not a prohibited immediate U-turn, in id order.
+
+    Capacity and entry space are not considered here.
+    """
+    structural_legal_outlinks = []
+    for candidate_outlink in mimic_node.outlinks.values():
+        if _is_prohibited_immediate_u_turn_in_level_2(
+            mimic_node,
+            current_inlink,
+            candidate_outlink,
+            real_node=real_node,
+            mimic_to_real_link=mimic_to_real_link,
+        ):
+            continue
+        structural_legal_outlinks.append(candidate_outlink)
+    structural_legal_outlinks.sort(key=lambda outlink: outlink.id)
+    return structural_legal_outlinks
+
+
+def _get_currently_acceptable_outlinks(candidate_outlinks, mimic_W):
+    """Candidates that have inflow capacity and entry space at this timestep."""
+    acceptable_outlinks = []
+    ordered_candidates = sorted(candidate_outlinks, key=lambda outlink: outlink.id)
+    for outlink in ordered_candidates:
         if outlink.capacity_in_remain < mimic_W.DELTAN:
             continue
         if _outlink_has_entrance_space(outlink, mimic_W):
-            acceptable.append(outlink)
-    return acceptable
+            acceptable_outlinks.append(outlink)
+    return acceptable_outlinks
+
+
+def _get_acceptable_outlinks(mimic_node, mimic_W):
+    """Current outlinks with inflow capacity and entry space.
+
+    Prohibited U-turns stay in this set. Fixed routes still use it.
+    Provisional routes remove U-turns before calling the capacity check.
+    """
+    return _get_currently_acceptable_outlinks(mimic_node.outlinks.values(), mimic_W)
 
 
 def _choose_outlink_by_vehicle_id(acceptable_outlinks, real_vehicle_id):
@@ -886,7 +974,54 @@ def _classify_snapshot_route_state(snapshot_route_states, veh):
     return route_state
 
 
-def _transfer_vehicle_reference(mimic_node, mimic_W, veh, inlink, outlink):
+def _require_level_2_transfer_not_prohibited_immediate_u_turn(
+    mimic_node,
+    veh,
+    inlink,
+    outlink,
+    *,
+    real_node=None,
+    mimic_to_real_link=None,
+):
+    """Stop before a BATCH Level 2 transfer if the move is a prohibited U-turn.
+
+    This is a defense check, not a second route choice. A prohibited U-turn is
+    not replaced, and route_next_link is not rewritten.
+    """
+    if not _is_prohibited_immediate_u_turn_in_level_2(
+        mimic_node,
+        inlink,
+        outlink,
+        real_node=real_node,
+        mimic_to_real_link=mimic_to_real_link,
+    ):
+        return
+    raise RuntimeError(
+        f"final transfer defense (BATCH Level 2) at node {mimic_node.name!r}: "
+        f"Vehicle {veh.name!r} from inlink {inlink.name!r} to outlink "
+        f"{outlink.name!r} is a prohibited immediate U-turn. "
+        "Another outlink is not chosen, and route_next_link is not rewritten."
+    )
+
+
+def _transfer_vehicle_reference(
+    mimic_node,
+    mimic_W,
+    veh,
+    inlink,
+    outlink,
+    *,
+    real_node=None,
+    mimic_to_real_link=None,
+):
+    _require_level_2_transfer_not_prohibited_immediate_u_turn(
+        mimic_node,
+        veh,
+        inlink,
+        outlink,
+        real_node=real_node,
+        mimic_to_real_link=mimic_to_real_link,
+    )
     inlink.cum_departure[-1] += mimic_W.DELTAN
     outlink.cum_arrival[-1] += mimic_W.DELTAN
     inlink.traveltime_actual[
@@ -943,6 +1078,37 @@ def _transfer_vehicle_reference(mimic_node, mimic_W, veh, inlink, outlink):
     mimic_node.last_order_control_entry_timestep = mimic_W.T
 
 
+def _require_fixed_route_not_prohibited_immediate_u_turn(
+    mimic_node,
+    veh,
+    inlink,
+    fixed_outlink,
+    *,
+    real_node=None,
+    mimic_to_real_link=None,
+):
+    """Stop if a fixed BATCH Level 2 route is a prohibited immediate U-turn.
+
+    A legal fixed route returns without a value. A prohibited U-turn is not
+    replaced and is not handed to the Vehicle ID provisional choice.
+    """
+    if not _is_prohibited_immediate_u_turn_in_level_2(
+        mimic_node,
+        inlink,
+        fixed_outlink,
+        real_node=real_node,
+        mimic_to_real_link=mimic_to_real_link,
+    ):
+        return
+    raise RuntimeError(
+        f"BATCH Level 2 node {mimic_node.name!r}: Vehicle {veh.name!r} "
+        f"fixed route from inlink {inlink.name!r} to outlink "
+        f"{fixed_outlink.name!r} is a prohibited immediate U-turn. "
+        "The fixed route is not replaced with another outlink and does not "
+        "fall back to a Vehicle ID provisional route."
+    )
+
+
 def _evaluate_vehicle_reference(
     mimic_node,
     mimic_W,
@@ -953,10 +1119,26 @@ def _evaluate_vehicle_reference(
     mimic_to_real_vehicle,
     virtual_outlink_choices,
     transferred_vehicle_count,
+    real_node=None,
+    mimic_to_real_link=None,
 ):
     _validate_service_unit_vehicle_reference(mimic_node, veh, service_unit)
     route_state = _classify_snapshot_route_state(snapshot_route_states, veh)
     inlink = service_unit["inlink"]
+
+    # Kind A has a fixed outlink from the real World. Check it before clearance,
+    # capacity, and entry space so a prohibited U-turn is not hidden as a wait.
+    # Kind B has no fixed outlink and keeps the existing provisional choice below.
+    if route_state["kind"] == "A":
+        fixed_outlink = route_state["fixed_outlink"]
+        _require_fixed_route_not_prohibited_immediate_u_turn(
+            mimic_node,
+            veh,
+            inlink,
+            fixed_outlink,
+            real_node=real_node,
+            mimic_to_real_link=mimic_to_real_link,
+        )
 
     if veh not in mimic_node.incoming_vehicles:
         return STOP_QUEUE
@@ -973,7 +1155,32 @@ def _evaluate_vehicle_reference(
     if mimic_node.flow_capacity_remain < mimic_W.DELTAN:
         return STOP_QUEUE
 
-    acceptable_outlinks = _get_acceptable_outlinks(mimic_node, mimic_W)
+    # Kind A keeps every outlink for the fixed-route capacity check.
+    # Kind B removes prohibited U-turns first, then applies capacity and entry space.
+    if route_state["kind"] == "B":
+        structural_legal_outlinks = (
+            _structural_legal_outlinks_excluding_immediate_u_turn(
+                mimic_node,
+                inlink,
+                real_node=real_node,
+                mimic_to_real_link=mimic_to_real_link,
+            )
+        )
+        if len(mimic_node.outlinks) > 0 and len(structural_legal_outlinks) == 0:
+            raise RuntimeError(
+                f"BATCH Level 2 node {mimic_node.name!r}: Vehicle {veh.name!r} "
+                f"on inlink {inlink.name!r} has no legal provisional outlink "
+                f"after immediate U-turn prohibition. A Vehicle ID provisional "
+                f"route cannot be chosen. The prohibited U-turn is not allowed "
+                f"again as a fallback."
+            )
+        acceptable_outlinks = _get_currently_acceptable_outlinks(
+            structural_legal_outlinks,
+            mimic_W,
+        )
+    else:
+        acceptable_outlinks = _get_acceptable_outlinks(mimic_node, mimic_W)
+
     if not acceptable_outlinks:
         return STOP_QUEUE
 
@@ -986,7 +1193,13 @@ def _evaluate_vehicle_reference(
         fixed_outlink = route_state["fixed_outlink"]
         if fixed_outlink in acceptable_outlinks:
             _transfer_vehicle_reference(
-                mimic_node, mimic_W, veh, inlink, fixed_outlink
+                mimic_node,
+                mimic_W,
+                veh,
+                inlink,
+                fixed_outlink,
+                real_node=real_node,
+                mimic_to_real_link=mimic_to_real_link,
             )
             service_unit["vehicles"].pop(0)
             service_unit["visit_ids"].pop(0)
@@ -1000,7 +1213,15 @@ def _evaluate_vehicle_reference(
         acceptable_outlinks, real_vehicle.id
     )
     virtual_outlink_choices[veh.name] = chosen_outlink.name
-    _transfer_vehicle_reference(mimic_node, mimic_W, veh, inlink, chosen_outlink)
+    _transfer_vehicle_reference(
+        mimic_node,
+        mimic_W,
+        veh,
+        inlink,
+        chosen_outlink,
+        real_node=real_node,
+        mimic_to_real_link=mimic_to_real_link,
+    )
     service_unit["vehicles"].pop(0)
     service_unit["visit_ids"].pop(0)
     return TRANSFER_OK
@@ -1013,6 +1234,8 @@ def _serve_reference_batch_queue(
     snapshot_route_states,
     mimic_to_real_vehicle,
     virtual_outlink_choices,
+    real_node=None,
+    mimic_to_real_link=None,
 ):
     if (mimic_node.last_order_control_inlink is None) != (
         mimic_node.last_order_control_entry_timestep is None
@@ -1077,6 +1300,8 @@ def _serve_reference_batch_queue(
                 mimic_to_real_vehicle=mimic_to_real_vehicle,
                 virtual_outlink_choices=virtual_outlink_choices,
                 transferred_vehicle_count=transferred_vehicle_count,
+                real_node=real_node,
+                mimic_to_real_link=mimic_to_real_link,
             )
 
             if result == TRANSFER_OK:
@@ -1185,6 +1410,8 @@ def _run_limited_virtual_loop(
     *,
     snapshot_route_states,
     mimic_to_real_vehicle,
+    real_node=None,
+    mimic_to_real_link=None,
 ):
     """
     Limited virtual timestep loop aligned with exec_simulation order for local scope.
@@ -1231,6 +1458,8 @@ def _run_limited_virtual_loop(
             snapshot_route_states=snapshot_route_states,
             mimic_to_real_vehicle=mimic_to_real_vehicle,
             virtual_outlink_choices=virtual_outlink_choices,
+            real_node=real_node,
+            mimic_to_real_link=mimic_to_real_link,
         )
         service_stop_trace.append(
             {

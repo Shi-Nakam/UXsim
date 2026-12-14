@@ -382,16 +382,62 @@ def _classify_route(target_node, snapshot):
     )
 
 
-def _acceptable_outlinks(target_node, local_world, deltan) -> list:
-    accepted = []
-    for outlink in target_node.outlinks.values():
+def _require_saved_unbound_route_not_prohibited_immediate_u_turn(
+    target_node,
+    local_vehicle,
+    current_inlink,
+    saved_outlink,
+    route_name: str,
+    classification: OrderControlTvtMpUnboundRouteClassification,
+) -> None:
+    """Stop if a saved unbound route is a prohibited immediate U-turn.
+
+    The saved outlink is not replaced and is not reclassified as a
+    deterministic virtual route.
+    """
+    if not target_node.is_immediate_u_turn(current_inlink, saved_outlink):
+        return
+    raise RuntimeError(
+        f"Node {target_node.name!r}: Vehicle {local_vehicle.name!r} saved "
+        f"route {route_name!r} from inlink {current_inlink.name!r} "
+        f"classification {classification.value!r} is a prohibited immediate "
+        "U-turn. The saved route is not replaced with another outlink or a "
+        "deterministic virtual route."
+    )
+
+
+def _structural_legal_outlinks_excluding_immediate_u_turn(
+    target_node,
+    current_inlink,
+) -> list:
+    """Outlinks that are not a prohibited immediate U-turn, in id order.
+
+    Capacity and entry space are not considered here.
+    """
+    structural_legal_outlinks = []
+    for candidate_outlink in target_node.outlinks.values():
+        if target_node.is_immediate_u_turn(current_inlink, candidate_outlink):
+            continue
+        structural_legal_outlinks.append(candidate_outlink)
+    structural_legal_outlinks.sort(key=lambda outlink: outlink.id)
+    return structural_legal_outlinks
+
+
+def _currently_acceptable_outlinks(
+    structural_legal_outlinks,
+    local_world,
+    deltan,
+) -> list:
+    """Legal outlinks that also have inflow capacity and entry space now."""
+    acceptable_outlinks = []
+    for outlink in structural_legal_outlinks:
         if outlink.capacity_in_remain < deltan:
             continue
         if not _outlink_has_entry_space(outlink, local_world):
             continue
-        accepted.append(outlink)
-    accepted.sort(key=lambda outlink: outlink.id)
-    return accepted
+        acceptable_outlinks.append(outlink)
+    acceptable_outlinks.sort(key=lambda outlink: outlink.id)
+    return acceptable_outlinks
 
 
 def _extract_unbound_candidates(
@@ -642,7 +688,25 @@ def scan_and_transfer_tvt_mp_unbound_fcfs_vehicles_at_current_timestep(
         selection_index = None
         acceptable_names: tuple[str, ...] = ()
         if classification is OrderControlTvtMpUnboundRouteClassification.DETERMINISTIC_VIRTUAL_ROUTE:
-            acceptable = _acceptable_outlinks(target_node, local_world, deltan)
+            structural_legal_outlinks = (
+                _structural_legal_outlinks_excluding_immediate_u_turn(
+                    target_node,
+                    inlink,
+                )
+            )
+            if len(target_node.outlinks) > 0 and len(structural_legal_outlinks) == 0:
+                raise RuntimeError(
+                    f"Node {target_node.name!r}: Vehicle {local_vehicle.name!r} "
+                    f"on inlink {inlink.name!r}: immediate U-turn prohibition "
+                    "left no legal provisional outlink. A deterministic "
+                    "virtual route cannot be chosen. The prohibited U-turn "
+                    "is not allowed as a fallback."
+                )
+            acceptable = _currently_acceptable_outlinks(
+                structural_legal_outlinks,
+                local_world,
+                deltan,
+            )
             if len(acceptable) == 0:
                 skipped.append(
                     OrderControlTvtMpUnboundTemporarySkip(
@@ -659,6 +723,14 @@ def scan_and_transfer_tvt_mp_unbound_fcfs_vehicles_at_current_timestep(
             acceptable_names = tuple(link.name for link in acceptable)
         else:
             outlink = _formal_outlink(target_node, local_world, route_name)
+            _require_saved_unbound_route_not_prohibited_immediate_u_turn(
+                target_node,
+                local_vehicle,
+                inlink,
+                outlink,
+                route_name,
+                classification,
+            )
             if outlink.capacity_in_remain < deltan:
                 skipped.append(
                     OrderControlTvtMpUnboundTemporarySkip(
