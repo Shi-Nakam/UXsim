@@ -6,15 +6,17 @@
 
 第4巻 `ORDER_EXCHANGE_PROGRESS_4.md` は歴史的記録として維持する。本文は削除しない。即時Uターン禁止の実装着手前の記録は第4巻 **§21.9.42** である。実装単位1〜9の最新状態は本巻と、詳細設計 `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を参照する。
 
-第5巻詳細設計 §32.41.15 の「実装未着手」は 2026-12-09 時点の記述である。現在の実装状態ではない。
+第5巻詳細設計 §32.41.15 の「実装未着手」は 2026-12-09 時点の記述である。現在の実装状態ではない。本巻 **2026-12-14 初版**の「実装単位10未着手」も、当時の記録として維持する（§2 表の脚注、第6巻 §13.1）。
 
 ## 1. 現在地
 
-即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜9まで実装済み** である。実装単位10と11は未着手である。
+即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜10まで完了**（単位10は**新規 runner 作成・軽量検証**。3,000台 simulation **未実行**）である。**実装単位11**（新規 scenario での再実験・正式監査）は未着手である。
+
+読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）まで実施した。詳細は第6巻 §6.6・§15〜§17。
 
 最新の技術記録は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。
 
-次に行う作業は実装単位10（新規 runner で内部36 Node を禁止）である。その前に、本巻と第6巻の独立確認、および未コミット差分の採否判断がある。Git add、commit、push は未実施である。
+次に行う作業は §7。**実装単位11の前**に、Candidate 局所 World の対象 Node 全通過先を Link identity で直接監査する追加 test の検討・実装を置く。Git add、commit、push は本追記時点でも未実施の記録が残る場合がある（§4）。
 
 ## 2. 実装単位1〜9の状態
 
@@ -28,9 +30,11 @@
 | 6 | BATCH Level 2 固定進路（Case E 接続済み） | 完了 |
 | 7 | BATCH Level 2 仮進路（Case E 接続済み） | 完了 |
 | 8 | 最終 transfer 防御（6経路） | 完了 |
-| 9 | 方式別小規模統合test | 完了。§5 の未確認が残る |
-| 10 | 新規 runner、内部36 Node 禁止、外部24 OD は対象外 | 未着手 |
+| 9 | 方式別小規模統合test | 完了。§6 の未確認が残る |
+| 10 | 新規 runner、内部36 Node 禁止、外部24 OD は対象外 | **完了（runner 3本・軽量検証）。simulation 未実行**（第6巻 §13.1） |
 | 11 | 新規 scenario での再実験と比較 | 未着手 |
+
+**履歴.** 単位10「未着手」は本巻初版（2026-12-14）時点の表である。
 
 確定した実装上の要点は次である。
 
@@ -44,14 +48,21 @@
 
 ## 3. 最新 test 結果
 
-利用者 Terminal で、今回の専用・統合 test は次である。
+利用者 Terminal で、即時Uターン禁止の専用・統合 test（実装単位1〜9相当）は次である。
 
 - **81 passed in 16.86s**
 - `git diff --check` の exit code は 0
 
-81件は、即時Uターン禁止の専用 test と方式別統合 test である。リポジトリ全 test は未実行である。81件合格を全 test 合格と扱わない。
+81件は、即時Uターン禁止の専用 test と方式別統合 test である。リポジトリ全 test は未実行である。**81件合格を全 production 経路の保証と扱わない**（第6巻 §15）。
 
-新規 test ファイルは9件である。一覧は第6巻 §10。
+**追加（formal route fallback と Uターン）。**
+
+- ファイル: `tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`
+- **4 passed in 1.36s**（A: 合法 formal fallback 新規到着、B: 禁止 formal で停止・主要状態復元、C: passage 優先、D: live 進路が past formal に拘束されない）
+- Copilot が test 原典を独立確認済み
+- 限界: D は baseline fork 統合ではない。A／B は baseline／Candidate 到着時刻差の再現ではない（第6巻 §17）
+
+新規 test ファイルは**10件**である。一覧は第6巻 §10。
 
 特に区別する test:
 
@@ -84,6 +95,13 @@
 - `tests/test_final_transfer_u_turn_defense.py`
 - `tests/test_immediate_u_turn_integration.py`
 - `tests/test_tvt_mp_candidate_u_turn_integration.py`
+- `tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`
+
+**実装単位10の runner（未コミットの記録）。** production・既存 runner・既存 output は変更していない。
+
+- `research_scripts/run_fcfs_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- `research_scripts/run_tvt_mp_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- `research_scripts/run_signalized_uxsim_6x6_grid_3000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
 
 別件の既存変更 `research_scripts/route_choice_rng_diagnostic.py` は、今回の即時Uターン禁止作業に含めない。進捗第4巻 §22.8 でも、先行研究メモとは別の tracked 変更として記録されている。
 
@@ -98,13 +116,18 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 
 ## 5. 確定事項
 
-- 即時Uターン禁止は修正必須である（第5巻 §32.40〜§32.41）。実装単位1〜9はそれに沿って入っている。
+- 即時Uターン禁止は修正必須である（第5巻 §32.40〜§32.41）。実装単位1〜10（runner まで）はそれに沿っている。Candidate binding の formal fallback 契約は第6巻 §6.6。
 - 共通判定は `Node.is_immediate_u_turn`。禁止 False、self-loop 除外、平行 Link は第6巻 §5。
 - 最終防御の6経路は第6巻 §8。
 - BATCH Level 2 の星型 mimic では mimic Node identity では実 Uターンを判定できない。Case E を採用し、星型構造は維持した。第6巻 §7。
 - 正式 mimic の対応表欠落は `RuntimeError`。手製 World 単体 test は optional 引数で互換を維持した。
 - 方式別統合で、標準、signalized（offset 59 の赤待機後通過）、FCFS、BATCH service、TVT-MP 実 World、baseline fork、Candidate 局所（研究出力上の passage 時刻）、禁止 False の後方互換を確認した。
-- 専用・統合 test 81件は合格。`git diff --check` は 0。
+- 専用・統合 test 81件は合格。formal fallback 追加4件も合格。`git diff --check` は 0（81件実行時）。
+- 研究**標準は 3,000 台**。2,000 台は補助。TVT-MP 標準参加率 80%。DUO 50秒検討と即時 Uターン発見は別問題であり、**禁止改修は 50秒不採用を意味しない**（第6巻 §14）。
+- BATCH も禁止対象だが、標準 3 方式 runner には BATCH を含めていない（BATCH 本体は今後改修予定）。
+- 実装単位10: 禁止版 runner 3本、内部36 True／外部24 False、py_compile・static validation PASS（第6巻 §13.1）。**simulation・即時Uターン0件監査は未実施**。
+- 反証レビュー: 標準3方式で silent bypass は未発見。全経路証明ではない（第6巻 §15）。
+- baseline horizon 内未到着でも Candidate で同 horizon 内到着し得る可能性を撤回前結論から訂正（第6巻 §16）。実トレース確認は未実施。
 
 ## 6. 未確認事項
 
@@ -113,19 +136,21 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 - 正式星型 mimic への self-loop 構築は、既存の Link 名再利用制約のため未解決。判定自体は実 Node の共通判定へ委譲済み。
 - `diagnostics` の古い Level 2 複製は未変更。
 - リポジトリ全 test は未実行。
-- 実装単位10・11は未着手。
 - 監査 JSON の正式キー名は未作成（第5巻 §32.41.16）。
-- 50秒設定の最終評価は保留のまま（第5巻 §32.40）。
-- Git の branch / HEAD は本巻作成時に再確認していない。
+- DUO 更新 **50秒**の最終評価は保留のまま（第5巻 §32.40）。
+- **3,000台禁止版 runner の simulation 実走行**。
+- **即時 Uターン 0 件の正式監査**（新規 output）。
+- **実装単位11**の正式監査・再実験・比較。
+- **baseline と Candidate の到着時刻差**の実交通トレースによる発生確認。
+- Git の branch / HEAD は本巻作成時に再確認していない（commit 未実施の記録は §4）。
 
 ## 7. 次に行う作業
 
-1. 本巻と詳細設計第6巻を独立確認する。
-2. 即時Uターン差分と、別件 `route_choice_rng_diagnostic.py` を混ぜずに commit 範囲を決める。今回は commit しない。
-3. 実装単位10。新規 runner。内部36 Node のみ禁止。外部24 OD Node は対象外。既存 runner と既存 output は変更しない。
-4. 実装単位11。新規 scenario と新規 output directory。第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output は変更しない。
+1. **Git 保存。** 今回の研究メモ2ファイル（本巻・詳細設計第6巻）、実装単位10の新規 runner 3本、追加 test 1本（`tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`）を commit・push する。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
+2. Candidate 局所 World で、対象 Node の**全 inlink→outlink 通過**を **Link object identity** で直接監査する追加 test を検討・実装する。**Node 通過**と **outlink 境界での車両除去**を区別する。
+3. **実装単位11。** 新規 scenario の simulation を実行し新規 output を生成したうえで、第6巻 §13.2 の指標について正式監査・再実験・比較を行う。既存600秒・50秒 output は変更しない。禁止版 3,000台 runner の実走行はここで行う想定である。
 
-実装単位10の前に、kind B の通常形成到達 test や局所 World 全通過先監査を必須ゲートにはしない。それらは未確認として残し、必要なら単位10と独立に追加する。
+**履歴（本巻初版 §7）。** 当時の次作業は実装単位10の runner 作成であった。それは完了した（§1・第6巻 §13.1）。初版の「単位10の前に局所 World 全通過先監査を必須ゲートにしない」方針は維持する（上記 2 と独立に、kind B 通常形成到達 test 等は §6 の未確認のとおり必須ゲートにしない）。
 
 ## 8. 詳細設計第6巻への参照
 
@@ -137,6 +162,6 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 
 第4巻は、TVT-MP の実験・診断・文献メモ、および即時Uターン発見から実装着手前（§21.9.42）までの進捗である。
 
-第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。現在の再開地点は本巻 §7 の実装単位10である。
+第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（局所 World 通過先直接監査 test → **実装単位11**）である。
 
 文献調査へ戻るときは第4巻 §22 と、対応する文献正本を読む。即時Uターンの実装へ戻るときは本巻と第6巻を読む。
