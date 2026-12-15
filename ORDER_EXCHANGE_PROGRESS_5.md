@@ -12,11 +12,13 @@
 
 即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜10まで完了**（単位10は**新規 runner 作成・軽量検証**。3,000台 simulation **未実行**）である。**実装単位11**（新規 scenario での再実験・正式監査）は未着手である。
 
-読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）まで実施した。詳細は第6巻 §6.6・§15〜§17。
+読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施した。詳細は第6巻 §6.6・§10.5・§15〜§17。
 
 最新の技術記録は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。
 
-次に行う作業は §7。**実装単位11の前**に、Candidate 局所 World の対象 Node 全通過先を Link identity で直接監査する追加 test の検討・実装を置く。Git add、commit、push は本追記時点でも未実施の記録が残る場合がある（§4）。
+**Git（2026-12-16）。** branch `feature/common-seed-rng-foundation`、push 済み HEAD **`32fa619`**（runner 3本・formal fallback test・研究メモ前回更新を含む）。**未コミット**は identity 監査 test と研究メモ**本追記**のみ（§4・§7、計3ファイル）。
+
+次に行う作業は §7（Git 保存のあと実装単位11準備）。
 
 ## 2. 実装単位1〜9の状態
 
@@ -62,7 +64,16 @@
 - Copilot が test 原典を独立確認済み
 - 限界: D は baseline fork 統合ではない。A／B は baseline／Candidate 到着時刻差の再現ではない（第6巻 §17）
 
-新規 test ファイルは**10件**である。一覧は第6巻 §10。
+**Candidate 局所 transfer の Link object identity 直接監査（小規模）。**
+
+- ファイル: `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`
+- 関数: `test_candidate_local_transfers_keep_link_identity_and_exclude_immediate_u_turn`
+- **1 passed in 16.74s**、exit code 0。`py_compile` PASS。Copilot が test 原典を独立確認済み
+- 成功 transfer: binding 2（buyer・seller）、unbound 1、合計 3。禁止即時 Uターンの成功 transfer 0
+- wrap 件数は `timestep_results` の binding / unbound 成功記録件数と一致（第6巻 §10.5）
+- **全 Candidate・全条件の保証ではない**。実装単位11の正式監査は未着手
+
+新規 test ファイルは**11件**である。一覧は第6巻 §10。
 
 特に区別する test:
 
@@ -74,38 +85,31 @@
 
 ## 4. Git 状態
 
-今回、Git status、diff の再取得、add、commit、push は行っていない。
+**現在（2026-12-16）。** branch `feature/common-seed-rng-foundation`、push 済み HEAD **`32fa619`**。このコミットには次が含まれる。
 
-利用者が指定した、即時Uターン禁止に属する未コミット production は次である。
-
-- `uxsim/uxsim.py`
-- `uxsim/order_control_tvt_mp_candidate_local_vehicle_advance.py`
-- `uxsim/order_control_tvt_mp_candidate_unbound_fcfs_transfer.py`
-- `uxsim/order_control_tvt_mp_candidate_binding_transfer.py`
-- `uxsim/order_control_batch_level_2_reference.py`
-
-未コミットの新規 test は次である。
-
-- `tests/test_immediate_u_turn_prohibition.py`
-- `tests/test_tvt_mp_candidate_saved_route_u_turn_prohibition.py`
-- `tests/test_tvt_mp_candidate_unbound_route_u_turn_prohibition.py`
-- `tests/test_batch_level_2_fixed_route_u_turn_prohibition.py`
-- `tests/test_batch_level_2_provisional_route_u_turn_prohibition.py`
-- `tests/test_batch_level_2_mimic_u_turn_setting.py`
-- `tests/test_final_transfer_u_turn_defense.py`
-- `tests/test_immediate_u_turn_integration.py`
-- `tests/test_tvt_mp_candidate_u_turn_integration.py`
+- 3,000台標準3方式の即時Uターン禁止版 **runner 3本**（下記パス）
 - `tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`
+- 研究メモ2巻の**前回更新**（詳細設計第6巻・進捗第5巻）
 
-**実装単位10の runner（未コミットの記録）。** production・既存 runner・既存 output は変更していない。
+**未コミット（§7 の Git 保存対象は次の3ファイルのみ）。**
+
+- `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`（§10.5 等の本追記）
+- `ORDER_EXCHANGE_PROGRESS_5.md`（本追記）
+- `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`
+
+今回のメモ更新作業では、add、commit、push はまだ行っていない。
+
+**実装単位10の runner（`32fa619` に含まれる）。** production・既存 runner（非禁止版）・既存 output は変更していない。
 
 - `research_scripts/run_fcfs_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `research_scripts/run_tvt_mp_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `research_scripts/run_signalized_uxsim_6x6_grid_3000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
 
+**歴史（本巻初版 §4）。** 当時は即時Uターン禁止の production 5ファイルと新規 test 9件を「未コミット」と記載した。実装単位1〜9の production・専用 test は **`1a978a6`** で保存・push 済み（第6巻 §4）。初版時点の HEAD 再確認は `aea2a95e…` までの記録である。
+
 別件の既存変更 `research_scripts/route_choice_rng_diagnostic.py` は、今回の即時Uターン禁止作業に含めない。進捗第4巻 §22.8 でも、先行研究メモとは別の tracked 変更として記録されている。
 
-branch 名と HEAD は、今回再確認していない。最後に進捗第4巻 §22.8 へ書いた位置は branch `feature/common-seed-rng-foundation`、HEAD `aea2a95e91613ee7eef285bfc99d1a7fc86f38dc` である。それ以降に commit したかは、本巻作成時には見ていない。
+**歴史（本巻初版 §4 末尾）。** 当時「HEAD 再確認していない」と記載した。最新の push 済み HEAD は上記 **`32fa619`** である（初版時の `aea2a95e…` より後）。
 
 文書として今回新規または末尾追記したファイルは次である。
 
@@ -122,7 +126,8 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 - BATCH Level 2 の星型 mimic では mimic Node identity では実 Uターンを判定できない。Case E を採用し、星型構造は維持した。第6巻 §7。
 - 正式 mimic の対応表欠落は `RuntimeError`。手製 World 単体 test は optional 引数で互換を維持した。
 - 方式別統合で、標準、signalized（offset 59 の赤待機後通過）、FCFS、BATCH service、TVT-MP 実 World、baseline fork、Candidate 局所（研究出力上の passage 時刻）、禁止 False の後方互換を確認した。
-- 専用・統合 test 81件は合格。formal fallback 追加4件も合格。`git diff --check` は 0（81件実行時）。
+- 専用・統合 test 81件は合格。formal fallback 4件、Candidate 局所 identity 直接監査 1件も合格（各ファイル単独実行時）。`git diff --check` は 0（81件実行時）。
+- Candidate 局所 World について、小規模十字路1回の局所計算で **transfer 引数の Link identity** を直接監査した（binding 2・unbound 1・禁止Uターン成功0）。網羅的直接監査の完了ではない（第6巻 §10.5・§12）。
 - 研究**標準は 3,000 台**。2,000 台は補助。TVT-MP 標準参加率 80%。DUO 50秒検討と即時 Uターン発見は別問題であり、**禁止改修は 50秒不採用を意味しない**（第6巻 §14）。
 - BATCH も禁止対象だが、標準 3 方式 runner には BATCH を含めていない（BATCH 本体は今後改修予定）。
 - 実装単位10: 禁止版 runner 3本、内部36 True／外部24 False、py_compile・static validation PASS（第6巻 §13.1）。**simulation・即時Uターン0件監査は未実施**。
@@ -131,7 +136,7 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 
 ## 6. 未確認事項
 
-- Candidate 局所 World 内の全 Link 通過先の直接監査は未実施。統合 test は研究 visit の `candidate_passage_timestep` と予測進路名、および実 World の旅行ログまでである。
+- **Candidate 局所 World の網羅的直接監査は未完了。** **2026-12-16:** 小規模十字路で `_transfer_one_vehicle_like_uxsim` の成功 transfer を Link object identity で監査した（§3・第6巻 §10.5）。**歴史:** 初版から「直接監査は未実施」と記載していた。driver 統合 test（`test_tvt_mp_candidate_u_turn_integration`）は研究 visit の `candidate_passage_timestep` と予測進路名、および実 World の旅行ログまでである。
 - kind B を通常 `transfer_batch` から Level 2 へ載せる統合 test は未実施。現行 test は API 内部契約である。
 - 正式星型 mimic への self-loop 構築は、既存の Link 名再利用制約のため未解決。判定自体は実 Node の共通判定へ委譲済み。
 - `diagnostics` の古い Level 2 複製は未変更。
@@ -142,15 +147,16 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 - **即時 Uターン 0 件の正式監査**（新規 output）。
 - **実装単位11**の正式監査・再実験・比較。
 - **baseline と Candidate の到着時刻差**の実交通トレースによる発生確認。
-- Git の branch / HEAD は本巻作成時に再確認していない（commit 未実施の記録は §4）。
+- push 済み HEAD は **`32fa619`**（§4）。未コミットは研究メモ本追記と identity test の **3ファイル**のみ。commit は §7 待ち。
 
 ## 7. 次に行う作業
 
-1. **Git 保存。** 今回の研究メモ2ファイル（本巻・詳細設計第6巻）、実装単位10の新規 runner 3本、追加 test 1本（`tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`）を commit・push する。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
-2. Candidate 局所 World で、対象 Node の**全 inlink→outlink 通過**を **Link object identity** で直接監査する追加 test を検討・実装する。**Node 通過**と **outlink 境界での車両除去**を区別する。
-3. **実装単位11。** 新規 scenario の simulation を実行し新規 output を生成したうえで、第6巻 §13.2 の指標について正式監査・再実験・比較を行う。既存600秒・50秒 output は変更しない。禁止版 3,000台 runner の実走行はここで行う想定である。
+1. **Git 保存（3ファイルのみ）。** `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`、`ORDER_EXCHANGE_PROGRESS_5.md`、`tests/test_tvt_mp_candidate_local_transfer_identity_audit.py` を commit・push する。runner 3本と formal fallback test は **`32fa619` push 済み**のため対象外。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
+2. **実装単位11**の正式監査・再実験の準備へ進む。新規 scenario の simulation で新規 output を生成し、第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output と既存3,000台 runner（非禁止版 output）は変更しない。禁止版 3,000台 runner の実走行は単位11で行う想定である。
 
-**履歴（本巻初版 §7）。** 当時の次作業は実装単位10の runner 作成であった。それは完了した（§1・第6巻 §13.1）。初版の「単位10の前に局所 World 全通過先監査を必須ゲートにしない」方針は維持する（上記 2 と独立に、kind B 通常形成到達 test 等は §6 の未確認のとおり必須ゲートにしない）。
+**履歴（本巻初版 §7）。** 当時の次作業は実装単位10の runner 作成であった（完了済み、第6巻 §13.1）。
+
+**履歴（2026-12-16 直前の §7）。** その時点の次作業は、Candidate 局所 transfer の Link identity 直接監査 test の実装であった。**完了**（第6巻 §10.5）。初版の「単位11の前に局所 World 全通過先監査を必須ゲートにしない」方針は維持する（網羅監査は §6 に残す。kind B 通常形成到達 test 等も必須ゲートにしない）。
 
 ## 8. 詳細設計第6巻への参照
 
@@ -162,6 +168,6 @@ branch 名と HEAD は、今回再確認していない。最後に進捗第4巻
 
 第4巻は、TVT-MP の実験・診断・文献メモ、および即時Uターン発見から実装着手前（§21.9.42）までの進捗である。
 
-第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（局所 World 通過先直接監査 test → **実装単位11**）である。
+第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（Git 保存 → **実装単位11** 準備・正式監査）である。
 
 文献調査へ戻るときは第4巻 §22 と、対応する文献正本を読む。即時Uターンの実装へ戻るときは本巻と第6巻を読む。

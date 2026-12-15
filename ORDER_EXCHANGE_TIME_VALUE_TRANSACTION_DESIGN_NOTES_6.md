@@ -276,7 +276,7 @@ self-loop:
 
 ## 10. test 一覧と検証結果
 
-新規 test ファイルは次の10件である（未コミットの記録。コミット状態は進捗第5巻 §4 を参照）。
+新規 test ファイルは次の11件である（Git の現状は進捗第5巻 §4）。**1〜10件目**と実装単位10の runner 3本は push 済み **`32fa619`** に含まれる。**11件目**（identity 直接監査）のみ未コミット。
 
 1. ``tests/test_immediate_u_turn_prohibition.py``
 2. `tests/test_tvt_mp_candidate_saved_route_u_turn_prohibition.py`
@@ -288,10 +288,11 @@ self-loop:
 8. `tests/test_immediate_u_turn_integration.py`
 9. `tests/test_tvt_mp_candidate_u_turn_integration.py`
 10. `tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`（§17。formal fallback と Uターン）
+11. `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`（§10.5。Candidate 局所 transfer の Link identity 直接監査）
 
 利用者 Terminal で、実装単位1〜9相当の専用・統合 test は **81 passed in 16.86s** である。`git diff --check` は exit code 0 である。
 
-追加ファイル 10 件目だけを実行した結果は **4 passed in 1.36s** である（§17）。81件合格を**全 production 経路の保証**と扱わない。リポジトリ全 test は未実行である。
+追加ファイル 10 件目だけを実行した結果は **4 passed in 1.36s** である（§17）。11 件目だけを実行した結果は **1 passed in 16.74s**、exit code 0 である（§10.5）。81件合格を**全 production 経路の保証**と扱わない。リポジトリ全 test は未実行である。
 
 ### 10.1 実装単位9で確認した方式
 
@@ -348,7 +349,7 @@ self-loop:
 - 合法な `intersection_to_*` 通過があること
 - 研究 visit の `predicted_route_next_link_name`（あれば formal / actual も）が、その車の出発方向に対応する即時Uターン outlink ではないこと
 
-局所 World の中の全 Link 通過先を、局所 Link object 単位で直接監査してはいない。研究 visit の予測進路名は、選定取引に載った visit の記録である。
+**歴史（§10.3 作成時点）。** 局所 World の全 Link 通過先を、局所 Link object 単位で直接監査してはいない、と記載した。**2026-12-16 以降**、同一論点の**小規模直接監査**は §10.5 で実施済みである。本節（driver 統合）の確認範囲は変わらない。研究 visit の予測進路名は、選定取引に載った visit の記録である。
 
 ### 10.4 BATCH Level 2 の test が通した経路
 
@@ -363,6 +364,59 @@ self-loop:
 - kind B は §9 の API 内部契約 test。通常 `transfer_batch` 到達の統合ではない
 
 実装単位6〜8の手製 World test は、対応表なしの optional 引数のまま維持している。
+
+### 10.5 Candidate 局所 transfer の Link object identity 直接監査
+
+ファイル: `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`
+
+関数: `test_candidate_local_transfers_keep_link_identity_and_exclude_immediate_u_turn`
+
+**正式 production 入口（test は production 未変更）。**
+
+- `build_tvt_mp_candidate_local_state`
+- `initialize_tvt_mp_candidate_local_virtual_calculation_state`
+- `run_tvt_mp_candidate_local_virtual_calculation`
+
+局所計算の実際の **binding scan** と **unbound scan** を通す。test 専用の疑似 transfer で結果を作らない。
+
+**観測（test 側 monkeypatch）。** `_transfer_one_vehicle_like_uxsim` を次の **2 モジュール**でそれぞれ wrap する。
+
+1. `order_control_tvt_mp_candidate_binding_transfer._transfer_one_vehicle_like_uxsim`
+2. `order_control_tvt_mp_candidate_unbound_fcfs_transfer._transfer_one_vehicle_like_uxsim`
+
+unbound は **import 時に関数参照を保持**するため、binding 側だけの patch では unbound 通過を観測できない。wrap は原本を**同じ引数**で呼び、**正常終了した場合だけ**成功 transfer を記録する。例外時は成功として記録しない。test 終了時に monkeypatch が元の参照を復元する。wrap は車両状態・進路・順位・capacity・clearance を変更しない。
+
+**監査対象。** 対象 Node の実際の **inlink→outlink 物理通過**（`_transfer_one_vehicle_like_uxsim` が完了した移動）。研究 visit の予測進路名ではなく、**transfer 引数の Link object** を直接確認する。
+
+各成功 transfer について、少なくとも次を assert する。
+
+- `inlink.end_node is target_node`
+- `outlink.start_node is target_node`
+- inlink / outlink が**局所 World** に登録された Link object（`get_link`・Node の `inlinks` / `outlinks` と `is`）
+- real World の同名 Link とは **別 object**（`is not`）
+- `target_node.prohibit_immediate_u_turn is True`
+- `is_immediate_u_turn(inlink, outlink) is False`
+
+小規模十字路では、即時 Uターンとなる逆方向 outlink（例: `center_to_north`）と合法 outlink を併置し、通過は合法側のみである。
+
+**利用者 Terminal:** `py_compile` PASS。**pytest:** **1 passed in 16.74s**、exit code 0。Copilot が test 原典を独立確認済み。
+
+**本 run で観測した成功 transfer（合計 3）。**
+
+- binding: buyer 1 台、seller 1 台
+- unbound: 1 台
+- 禁止即時 Uターンの**成功** transfer: **0 件**
+
+binding / unbound の wrap 観測件数は、`timestep_results` に含まれる `transferred_binding_visit_keys` 件数・`transferred_vehicle_records` 件数と**一致**する（いずれも成功した `_transfer_one_vehicle_like_uxsim` 1 回につき 1 件）。
+
+**outlink boundary との区別。** outlink boundary での車両除去は、対象 Node の inlink→outlink 通過ではない。監査件数に含めない。同一車両が Node 通過後に boundary で除去され得るため、**車両名の非重複は要求しない**。
+
+**検証範囲の限界（検証済みと書かない）。**
+
+- 小規模十字路の **1 回**の Candidate 局所計算で、**実際に成功した**対象 Node 通過についての監査である。
+- **すべての** Candidate 局所計算、交通条件、禁止 Uターン例外経路、3,000 台正式実験全体を保証しない。
+- **実装単位11**の正式監査（新規 output 上の `route_audit_identity` 等）は未実施である。
+- §12 に残る「全 inlink・全 outlink・全シナリオ」の直接監査は、本節で**完了したわけではない**。
 
 ## 11. 発見した問題と修正履歴
 
@@ -424,9 +478,9 @@ self-loop:
 
 ## 12. 未検証事項
 
-次は未実施である。検証済みと書かない。実装単位10の runner 作成をもってこれらが解消したわけではない。
+次は未実施である。検証済みと書かない。実装単位10の runner 作成、§10.5 の小規模直接監査をもって、下記がすべて解消したわけではない。
 
-- Candidate 局所 World 内の全 Link 通過先の直接監査
+- **Candidate 局所 World 内の全 Link 通過先の網羅的直接監査**（§10.5 は小規模十字路・1 回の局所計算・成功 transfer 3 件に限る。§10.3 の driver 統合は visit 名と実 World ログまで。**歴史:** 初版から「直接監査は未実施」と記載していた）
 - BATCH Level 2 kind B を、通常 `transfer_batch` から Level 2 が起動する snapshot で通す統合 test
 - 正式星型 mimic 上への self-loop 構築（既存の同名 Link 二重追加制約）
 - `diagnostics` 内の古い Level 2 複製の追従
@@ -437,7 +491,7 @@ self-loop:
 - **即時 Uターン 0 件の正式監査**（新規 output 上の `route_audit_identity` 等）
 - **実装単位11**の正式監査・再実験・比較
 - **baseline と Candidate の到着時刻差**を、実際の交通トレースで発生確認した記録（§17 の可能性と混同しない）
-- Git add、commit、push（進捗第5巻 §4 のとおり、本追記時点では未実施の記録が残る場合がある）
+- Git add、commit、push：**未コミットは研究メモ2巻（本追記）と** `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py` **の3ファイルのみ**（§18・進捗 §7）。runner 3本・formal fallback test・前回研究メモ更新は **`32fa619` push 済み**
 
 第5巻 §32.41.16 に残っていた「設定 API の正式名」「例外文の最終テンプレート」「正式監査 JSON のキー名」は、実装単位11の再実験でまだ閉じていない。実装単位1〜10（runner まで）は Node コンストラクタ引数 `prohibit_immediate_u_turn` と `RuntimeError` メッセージで動いている。
 
@@ -538,10 +592,10 @@ DUO 更新間隔は従来 **600 秒**を基本としていたが、**50 秒**の
 - 禁止 Uターン判定は**物理状態変更前**にある。
 - 禁止検出時に**別 outlink へ勝手に差し替えない**。
 
-**今回実施していない監査。**
+**今回実施していない監査（反証レビュー時点の不足。§10.5 で一部補強）。**
 
 - BATCH Level 2 の**全経路**監査
-- Candidate 局所 World の**全通過先**直接監査
+- Candidate 局所 World の**全シナリオ・全通過先**の網羅的直接監査（§10.5 の小規模 transfer identity 監査とは別）
 
 **81 件 test 合格**（§10）は、**全 production 経路の保証**と扱わない。
 
@@ -584,15 +638,19 @@ fixture 修正の経緯（A／B が `_require_vehicle_can_be_advanced` で停止
 
 進捗の作業順は `ORDER_EXCHANGE_PROGRESS_5.md` §7 を参照する。
 
-次に検討・実装する追加 test の方向:
+**2026-12-16 追記。** §10.5 の小規模 Candidate 局所 **transfer identity 直接監査 test** は実装済みである（**未コミット**）。禁止版 runner 3本、`tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`、研究メモ2巻の**前回更新**は push 済み **`32fa619`**（branch `feature/common-seed-rng-foundation`）に含まれる。
 
-- Candidate 局所 World で**実際に発生した対象 Node**について、**全 inlink→outlink 通過**を **Link object identity** で直接監査する。
-- **対象 Node への通過**と、**outlink 境界での車両除去**を区別する。
+次の作業:
 
-その後、**実装単位11**の正式監査・再実験へ進む。第5巻 §32.41 の確定設計は変更しない。
+1. **Git 保存（3ファイルのみ）。** `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`（本書・本追記）、`ORDER_EXCHANGE_PROGRESS_5.md`（本追記）、`tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`。別件 `research_scripts/route_choice_rng_diagnostic.py` は含めない。
+2. **実装単位11**の正式監査・再実験の準備へ進む（3,000 台禁止版 runner の simulation、新規 output 生成、§13.2 の指標）。既存 runner と既存 600秒・50秒 output は変更しない。
+
+**歴史（本節初版）。** 当時の次作業は、上記 identity 直接監査 test の検討・実装であった。
+
+第5巻 §32.41 の確定設計は変更しない。§12 の「全通過先網羅監査」は、必要なら単位11と独立に拡張する。
 
 ## 19. 検索語
 
-即時Uターン、Uターン禁止、`prohibit_immediate_u_turn`、`is_immediate_u_turn`、Node identity、self-loop、平行Link、保存済み進路、仮進路、fail-fast、最終transfer防御、`_require_final_transfer_not_prohibited_immediate_u_turn`、FCFS no-clearance、FCFS clearance、BATCH service queue、Candidate local transfer、BATCH Level 2、星型 mimic、`_mimic_up_`、`_mimic_sink_`、Case E、`mimic_to_real_link`、`real_to_mimic_link`、`_is_prohibited_immediate_u_turn_in_level_2`、kind A、kind B、`head_arrival_wait`、`transfer_batch`、`test_level_2_api_contract_kind_b_excludes_prohibited_u_turn`、signal `(59, 0, 59, 0)`、signal_group 0、signal_group 2、offset 0、29.5、59、88.5、内部36 Node、外部24 OD Node、実装単位9、実装単位10、実装単位11、81 passed、4 passed、`RANK_LEDGER_FORMAL_ROUTE`、formal route fallback、`test_tvt_mp_candidate_formal_route_fallback_u_turn`、反証レビュー、baseline 未到着、Candidate 到着時刻差、3000台、_prohibit_immediate_u_turn、全test未実施、実走行未実施
+即時Uターン、Uターン禁止、`prohibit_immediate_u_turn`、`is_immediate_u_turn`、Node identity、self-loop、平行Link、保存済み進路、仮進路、fail-fast、最終transfer防御、`_require_final_transfer_not_prohibited_immediate_u_turn`、FCFS no-clearance、FCFS clearance、BATCH service queue、Candidate local transfer、BATCH Level 2、星型 mimic、`_mimic_up_`、`_mimic_sink_`、Case E、`mimic_to_real_link`、`real_to_mimic_link`、`_is_prohibited_immediate_u_turn_in_level_2`、kind A、kind B、`head_arrival_wait`、`transfer_batch`、`test_level_2_api_contract_kind_b_excludes_prohibited_u_turn`、signal `(59, 0, 59, 0)`、signal_group 0、signal_group 2、offset 0、29.5、59、88.5、内部36 Node、外部24 OD Node、実装単位9、実装単位10、実装単位11、81 passed、4 passed、1 passed、`RANK_LEDGER_FORMAL_ROUTE`、formal route fallback、`test_tvt_mp_candidate_formal_route_fallback_u_turn`、`_transfer_one_vehicle_like_uxsim`、`test_tvt_mp_candidate_local_transfer_identity_audit`、Link object identity、transfer wrap、monkeypatch、反証レビュー、baseline 未到着、Candidate 到着時刻差、3000台、_prohibit_immediate_u_turn、全test未実施、実走行未実施
 
 関連語: 折返し、逆方向Link、即時折返し、u-turn、immediate U-turn、星型局所ネットワーク、mimic World、正式推定入口、API内部契約、通常形成到達、binding partition 1、DUO 50秒、600秒
