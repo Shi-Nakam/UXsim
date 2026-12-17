@@ -10,15 +10,25 @@
 
 ## 1. 現在地
 
-即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜10まで完了**（単位10は**新規 runner 作成・軽量検証**。3,000台 simulation **未実行**）である。**実装単位11**（新規 scenario での再実験・正式監査）は未着手である。
+即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜10まで完了**（単位10は**3,000台禁止版 runner 作成・軽量検証**。3,000台 simulation **未実行**）である。
 
-読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施した。詳細は第6巻 §6.6・§10.5・§15〜§17。
+**実装単位11**の標準 **3,000台**正式監査・再実験は**未完了**である。その準備として、共通即時Uターン監査と **2,000台・即時Uターン禁止**の予備検証を進めている（第6巻 §13.2・§20）。
+
+**2,000台予備検証の現況（2026-12-17）:**
+
+- **FCFS 2000台禁止版:** 完走・交通解消・World／CSV 即時Uターン 0・正式出力成功（検証済み）
+- **signalized UXsim 2000台禁止版:** 同上。最終 World.T=1458。FCFS と `vehicle_plan_sha256` 一致（検証済み）
+- **TVT-MP 2000台禁止版:** runner 実装・`py_compile`／static validation PASS・出力先未使用確認済み。Mac 標準 Terminal で**実走行中**。完了・監査結果は**未確認**
+
+研究**標準は 3,000台**。2,000台は短時間の予備検証である。2,000台結果を正式な 3,000台比較へ混入させない。DUO 600秒対50秒の採用判断は未決。即時Uターン禁止は50秒不採用を意味しない。
+
+読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施済みである。詳細は第6巻 §6.6・§10.5・§15〜§17・§20。
 
 最新の技術記録は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。
 
-**Git（2026-12-16）。** branch `feature/common-seed-rng-foundation`、push 済み HEAD **`32fa619`**（runner 3本・formal fallback test・研究メモ前回更新を含む）。**未コミット**は identity 監査 test と研究メモ**本追記**のみ（§4・§7、計3ファイル）。
+**Git.** 2026-12-16 時点の記録では push 済み HEAD **`32fa619`**、未コミットは identity 監査 test と研究メモであった。**本メモ更新では Git を確認・操作していない。** その後に共通監査・2,000台禁止版 runner・関連 test・本追記が追加されている（§4・第6巻 §20.1）。
 
-次に行う作業は §7（Git 保存のあと実装単位11準備）。
+次に行う作業は §7。
 
 ## 2. 実装単位1〜9の状態
 
@@ -33,10 +43,10 @@
 | 7 | BATCH Level 2 仮進路（Case E 接続済み） | 完了 |
 | 8 | 最終 transfer 防御（6経路） | 完了 |
 | 9 | 方式別小規模統合test | 完了。§6 の未確認が残る |
-| 10 | 新規 runner、内部36 Node 禁止、外部24 OD は対象外 | **完了（runner 3本・軽量検証）。simulation 未実行**（第6巻 §13.1） |
-| 11 | 新規 scenario での再実験と比較 | 未着手 |
+| 10 | 新規 runner、内部36 Node 禁止、外部24 OD は対象外 | **完了（3,000台 runner 3本・軽量検証）。3,000台 simulation 未実行**（第6巻 §13.1） |
+| 11 | 新規 scenario での再実験と比較 | **3,000台正式は未完了。** 2,000台予備検証は進行中（FCFS・signalized 完了、TVT-MP 実行中。第6巻 §13.2・§20） |
 
-**履歴.** 単位10「未着手」は本巻初版（2026-12-14）時点の表である。
+**履歴.** 単位10「未着手」は本巻初版（2026-12-14）時点の表である。単位11「未着手」は 2026-12-16 までの表である。
 
 確定した実装上の要点は次である。
 
@@ -85,38 +95,39 @@
 
 ## 4. Git 状態
 
-**現在（2026-12-16）。** branch `feature/common-seed-rng-foundation`、push 済み HEAD **`32fa619`**。このコミットには次が含まれる。
+**歴史（2026-12-16）。** branch `feature/common-seed-rng-foundation`、push 済み HEAD **`32fa619`**。このコミットには次が含まれる、と記録した。
 
 - 3,000台標準3方式の即時Uターン禁止版 **runner 3本**（下記パス）
 - `tests/test_tvt_mp_candidate_formal_route_fallback_u_turn.py`
 - 研究メモ2巻の**前回更新**（詳細設計第6巻・進捗第5巻）
 
-**未コミット（§7 の Git 保存対象は次の3ファイルのみ）。**
+当時の未コミットは次の3ファイルのみ、と記録した。
 
-- `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`（§10.5 等の本追記）
-- `ORDER_EXCHANGE_PROGRESS_5.md`（本追記）
+- `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`（§10.5 等）
+- `ORDER_EXCHANGE_PROGRESS_5.md`
 - `tests/test_tvt_mp_candidate_local_transfer_identity_audit.py`
 
-今回のメモ更新作業では、add、commit、push はまだ行っていない。
-
-**実装単位10の runner（`32fa619` に含まれる）。** production・既存 runner（非禁止版）・既存 output は変更していない。
+**実装単位10の 3,000台 runner（`32fa619` に含まれる）。** production・既存 runner（非禁止版）・既存 output は変更していない。
 
 - `research_scripts/run_fcfs_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `research_scripts/run_tvt_mp_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `research_scripts/run_signalized_uxsim_6x6_grid_3000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
 
-**歴史（本巻初版 §4）。** 当時は即時Uターン禁止の production 5ファイルと新規 test 9件を「未コミット」と記載した。実装単位1〜9の production・専用 test は **`1a978a6`** で保存・push 済み（第6巻 §4）。初版時点の HEAD 再確認は `aea2a95e…` までの記録である。
+**追記（2026-12-17）。** 本メモ更新では Git を確認・操作していない。上記以降に追加された主な作業ファイルは次である（第6巻 §20.1）。
+
+- `research_scripts/audit_immediate_u_turn_common.py`
+- `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- `research_scripts/run_signalized_uxsim_6x6_grid_2000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
+- `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- `tests/test_immediate_u_turn_common_audit.py`
+- `tests/test_fcfs_2000_immediate_u_turn_audit_output.py`
+- 研究メモ2巻の本追記
 
 別件の既存変更 `research_scripts/route_choice_rng_diagnostic.py` は、今回の即時Uターン禁止作業に含めない。進捗第4巻 §22.8 でも、先行研究メモとは別の tracked 変更として記録されている。
 
-**歴史（本巻初版 §4 末尾）。** 当時「HEAD 再確認していない」と記載した。最新の push 済み HEAD は上記 **`32fa619`** である（初版時の `aea2a95e…` より後）。
+**歴史（本巻初版 §4）。** 当時は即時Uターン禁止の production 5ファイルと新規 test 9件を「未コミット」と記載した。実装単位1〜9の production・専用 test は **`1a978a6`** で保存・push 済み（第6巻 §4）。初版時点の HEAD 再確認は `aea2a95e…` までの記録である。
 
-文書として今回新規または末尾追記したファイルは次である。
-
-- `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`（新規）
-- `ORDER_EXCHANGE_PROGRESS_5.md`（新規）
-- `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_5.md`（末尾の参照案内のみ）
-- `ORDER_EXCHANGE_PROGRESS_4.md`（末尾の参照案内のみ）
+**歴史（本巻初版 §4 末尾／文書一覧）。** 初版で新規または末尾追記したファイルとして、詳細設計第6巻・本巻の新規、第5巻詳細設計・進捗第4巻の末尾参照案内を記録した。
 
 ## 5. 確定事項
 
@@ -130,7 +141,8 @@
 - Candidate 局所 World について、小規模十字路1回の局所計算で **transfer 引数の Link identity** を直接監査した（binding 2・unbound 1・禁止Uターン成功0）。網羅的直接監査の完了ではない（第6巻 §10.5・§12）。
 - 研究**標準は 3,000 台**。2,000 台は補助。TVT-MP 標準参加率 80%。DUO 50秒検討と即時 Uターン発見は別問題であり、**禁止改修は 50秒不採用を意味しない**（第6巻 §14）。
 - BATCH も禁止対象だが、標準 3 方式 runner には BATCH を含めていない（BATCH 本体は今後改修予定）。
-- 実装単位10: 禁止版 runner 3本、内部36 True／外部24 False、py_compile・static validation PASS（第6巻 §13.1）。**simulation・即時Uターン0件監査は未実施**。
+- 実装単位10: 3,000台禁止版 runner 3本、内部36 True／外部24 False、py_compile・static validation PASS（第6巻 §13.1）。**3,000台 simulation・即時Uターン0件監査は未実施**。
+- **2,000台・即時Uターン禁止予備検証（第6巻 §20）:** FCFS・signalized は完走・監査0・正式出力成功まで検証済み。TVT-MP は実行中・結果未確認。
 - 反証レビュー: 標準3方式で silent bypass は未発見。全経路証明ではない（第6巻 §15）。
 - baseline horizon 内未到着でも Candidate で同 horizon 内到着し得る可能性を撤回前結論から訂正（第6巻 §16）。実トレース確認は未実施。
 
@@ -141,26 +153,31 @@
 - 正式星型 mimic への self-loop 構築は、既存の Link 名再利用制約のため未解決。判定自体は実 Node の共通判定へ委譲済み。
 - `diagnostics` の古い Level 2 複製は未変更。
 - リポジトリ全 test は未実行。
-- 監査 JSON の正式キー名は未作成（第5巻 §32.41.16）。
-- DUO 更新 **50秒**の最終評価は保留のまま（第5巻 §32.40）。
+- 監査 JSON キー（第5巻 §32.41.16）。**追記:** 2,000台禁止版では共通監査モジュールと `immediate_u_turn_audit.json`／manifest キーを実装・使用済み（第6巻 §12・§20.1）。3,000台正式比較での最終確定は未了。
+- DUO 更新 **50秒**の最終評価は保留のまま（第5巻 §32.40）。600秒対50秒の採用判断も未決。
 - **3,000台禁止版 runner の simulation 実走行**。
-- **即時 Uターン 0 件の正式監査**（新規 output）。
-- **実装単位11**の正式監査・再実験・比較。
+- **即時 Uターン 0 件の正式監査**（3,000台禁止版の新規 output）。2,000台 FCFS・signalized では確認済み。TVT-MP 2,000台は未確認。
+- **実装単位11**の標準 3,000台正式監査・再実験・比較。
+- **TVT-MP 2,000台禁止版**の完走・監査・経済指標（実行中）。
 - **baseline と Candidate の到着時刻差**の実交通トレースによる発生確認。
-- push 済み HEAD は **`32fa619`**（§4）。未コミットは研究メモ本追記と identity test の **3ファイル**のみ。commit は §7 待ち。
+- 最新 Git 状態（本メモ更新では未確認。歴史記録の push 済み HEAD は **`32fa619`**）。
 
 ## 7. 次に行う作業
 
-1. **Git 保存（3ファイルのみ）。** `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md`、`ORDER_EXCHANGE_PROGRESS_5.md`、`tests/test_tvt_mp_candidate_local_transfer_identity_audit.py` を commit・push する。runner 3本と formal fallback test は **`32fa619` push 済み**のため対象外。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
-2. **実装単位11**の正式監査・再実験の準備へ進む。新規 scenario の simulation で新規 output を生成し、第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output と既存3,000台 runner（非禁止版 output）は変更しない。禁止版 3,000台 runner の実走行は単位11で行う想定である。
+1. **TVT-MP 2,000台・即時Uターン禁止**の実走行完了を待つ。完走・交通解消・World／CSV 監査 0・監査 JSON／SHA／manifest・正式出力成功を確認し、本巻 §10 と第6巻 §20.4 へ追記する。結果は推測しない。
+2. 必要なら 2,000台3方式の予備比較を整理する。**正式な 3,000台・3方式全体効率比較入力にはしない。**
+3. **実装単位11**の標準 **3,000台**禁止版 simulation・正式監査・比較へ進む。新規 output を生成し、第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output と既存非禁止版 output は変更しない。
+4. Git 保存は利用者が別途判断する。本メモ更新では Git を操作していない。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
 
 **履歴（本巻初版 §7）。** 当時の次作業は実装単位10の runner 作成であった（完了済み、第6巻 §13.1）。
 
 **履歴（2026-12-16 直前の §7）。** その時点の次作業は、Candidate 局所 transfer の Link identity 直接監査 test の実装であった。**完了**（第6巻 §10.5）。初版の「単位11の前に局所 World 全通過先監査を必須ゲートにしない」方針は維持する（網羅監査は §6 に残す。kind B 通常形成到達 test 等も必須ゲートにしない）。
 
+**履歴（2026-12-16 §7）。** 当時の次作業は、identity test 等3ファイルの Git 保存のあと実装単位11準備、であった。
+
 ## 8. 詳細設計第6巻への参照
 
-実装の関数、Case E の経路、最終防御6経路、test の確認範囲、修正履歴の原因は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を読む。
+実装の関数、Case E の経路、最終防御6経路、test の確認範囲、修正履歴の原因は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を読む。2,000台・即時Uターン禁止の予備検証の詳細は同書 **§20** である。
 
 設計契約の原文は第5巻 §32.41 を読む。第6巻は第5巻の本文を置き換えない。
 
@@ -168,6 +185,39 @@
 
 第4巻は、TVT-MP の実験・診断・文献メモ、および即時Uターン発見から実装着手前（§21.9.42）までの進捗である。
 
-第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（Git 保存 → **実装単位11** 準備・正式監査）である。
+第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（TVT-MP 2,000台禁止版の結果確認 → 必要なら予備比較整理 → **実装単位11**の 3,000台正式監査）である。
 
 文献調査へ戻るときは第4巻 §22 と、対応する文献正本を読む。即時Uターンの実装へ戻るときは本巻と第6巻を読む。
+
+## 10. 2,000台・即時Uターン禁止の予備検証（2026-12-17）
+
+詳細数値・解釈は第6巻 **§20** を正本とする。本節は進捗要約である。
+
+**位置付け.** 研究標準は 3,000台。2,000台は短時間の予備検証。DUO 既定 600秒。50秒比較・採用判断は未決。即時Uターン禁止は50秒不採用を意味しない。2,000台結果を正式な 3,000台比較へ混入させない。
+
+### 10.1 FCFS（検証済み）
+
+- runner: `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- 条件: 6×6、2000台、clearance=1、seed 0／42／1／3、departure T=0〜999、DUO 600秒、内部36禁止・外部24 False
+- 全車完走・交通解消、World／CSV 即時Uターン 0、監査 JSON SHA 一致、正式出力成功
+- AWT 134.324秒、AWWT 130.72002755463814、Route-Conditional AWT 132.176秒、Route-Conditional AWWT 128.12617679201603、平均迂回 2.148秒
+- 禁止前比: AWT 139.563→134.324、AWWT 133.9430985887522→130.72002755463814。禁止前 Uターン 118台・249件。経路変更 599台。旅行時間改善 652／不変 852／悪化 496。120秒超悪化 49、180秒超悪化 25、最大悪化 344秒
+- 120秒超悪化 49台は待ち時間増加が主因（禁止前Uターンあり 6／なし 43）。平均旅行時間増加 204.408秒、平均経路自由流増加 1.469秒、平均待ち増加 202.939秒。全2000台の経路自由流変化平均 −1.896秒。経路自由流最大増加 48秒、60秒超 0台。出発 600〜799秒に大幅悪化 25台
+- 追加原因調査は利用者が現時点で打ち切りと決定
+
+### 10.2 signalized UXsim（検証済み）
+
+- runner: `research_scripts/run_signalized_uxsim_6x6_grid_2000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
+- 条件: signal `(59,0,59,0)`、group 0／2、既存 offset、order control なし、最大 12000秒・早期終了。車両・seed・DUO・禁止は FCFS と整合
+- `py_compile`／static／signal timing PASS。全車完走・交通解消。最終 World.T=1458。即時Uターン監査 0・一致。正式出力成功
+- `vehicle_plan_sha256` = `3020411bae1555199a3fc7976329a58689742854b7161dac17f59c1f98702b02`（FCFS 2000禁止版と一致）
+- AWT 149.472秒、AWWT 150.83780611603908、Route-Conditional AWT 144.144秒、Route-Conditional AWWT 146.00457928911408、平均迂回 5.328秒
+- FCFS AWT より 15.148秒長い。以前の 3,000台では signalized が FCFS より効率的だった記録あり。**2,000台・seed 0 の予備検証であり一般化しない**
+
+### 10.3 TVT-MP（実行中・結果未確認）
+
+- runner: `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
+- 条件: clearance=1、baseline horizon 30、Candidate Visit 上限 10。車両・seed・DUO・禁止は上記と整合。取引仕様維持。完走方式は 3,000台禁止版と同じ
+- 実装・`py_compile`／static PASS・出力先未使用確認済み。World／CSV 正式監査と監査 JSON／SHA を接続
+- Mac 標準 Terminal で実走行**開始済み**。完走・監査・経済指標は**未確認**。推測しない
+- 結果確認後に本節と第6巻 §20.4 へ追記する
