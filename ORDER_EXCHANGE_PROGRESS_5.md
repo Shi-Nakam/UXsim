@@ -12,21 +12,23 @@
 
 即時Uターン禁止改修は、第5巻 §32.41.14 の11実装単位のうち **実装単位1〜10まで完了**（単位10は**3,000台禁止版 runner 作成・軽量検証**。3,000台 simulation **未実行**）である。
 
-**実装単位11**の標準 **3,000台**正式監査・再実験は**未完了**である。その準備として、共通即時Uターン監査と **2,000台・即時Uターン禁止**の予備検証を進めている（第6巻 §13.2・§20）。
+**実装単位11**の標準 **3,000台**正式監査・再実験は**未完了**である。準備として実施した **2,000台・即時Uターン禁止**の予備検証は、FCFS／TVT-MP／signalized × DUO 600秒／50秒の **6ケースすべて完走・監査済み**である（第6巻 §13.2・§20）。
 
-**2,000台予備検証の現況（2026-12-17）:**
+**2,000台予備検証の最新状態:**
 
-- **FCFS 2000台禁止版:** 完走・交通解消・World／CSV 即時Uターン 0・正式出力成功（検証済み）
-- **signalized UXsim 2000台禁止版:** 同上。最終 World.T=1458。FCFS と `vehicle_plan_sha256` 一致（検証済み）
-- **TVT-MP 2000台禁止版:** runner 実装・`py_compile`／static validation PASS・出力先未使用確認済み。Mac 標準 Terminal で**実走行中**。完了・監査結果は**未確認**
+- **FCFS:** DUO 600秒 AWT 134.324秒、DUO 50秒 AWT 70.821秒。両ケース完走・内部即時Uターン 0・World／CSV 一致・正式出力成功
+- **TVT-MP:** DUO 600秒 AWT 113.2935秒・取引成立 2112件、DUO 50秒 AWT 55.4795秒・取引成立 2513件。両ケース完走・FIFO 0・内部即時Uターン 0・監査一致・正式出力成功
+- **signalized UXsim:** DUO 600秒 AWT 149.472秒、DUO 50秒 AWT 219.9755秒。両ケース完走・内部即時Uターン 0・監査一致・正式出力成功
 
-研究**標準は 3,000台**。2,000台は短時間の予備検証である。2,000台結果を正式な 3,000台比較へ混入させない。DUO 600秒対50秒の採用判断は未決。即時Uターン禁止は50秒不採用を意味しない。
+**歴史（2026-12-17 追記時点）:** 当時は FCFS・signalized（DUO 600秒）完了、TVT-MP（DUO 600秒）を**実走行中・結果未確認**と記録した（§10.3 の歴史段落）。
+
+研究**標準は 3,000台**。2,000台は短時間の予備検証である。2,000台結果を正式な 3,000台比較へ混入させない。DUO 600秒対50秒の**正式採用判断は未決**。即時Uターン禁止は50秒不採用を意味しない。単一 seed から一般的な方式間優劣を断定しない。
 
 読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施済みである。詳細は第6巻 §6.6・§10.5・§15〜§17・§20。
 
-最新の技術記録は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。
+最新の技術記録・詳細数値の正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。本巻は主要結果と再開地点の要約である。
 
-**Git.** 2026-12-16 時点の記録では push 済み HEAD **`32fa619`**、未コミットは identity 監査 test と研究メモであった。**本メモ更新では Git を確認・操作していない。** その後に共通監査・2,000台禁止版 runner・関連 test・本追記が追加されている（§4・第6巻 §20.1）。
+**Git.** 利用者指定の最新 push 済みコミットは **`e8e9059`**（branch `feature/common-seed-rng-foundation`）。DUO 600秒禁止版 runner 3本・共通監査・関連 test・前回メモを含む。**DUO 50秒禁止版 runner 3本**は Git 保存対象として未確認。**本メモ更新では Git を操作していない。** 歴史記録の push 済み HEAD **`32fa619`** はそれ以前の状態である（§4・第6巻 §20.1）。
 
 次に行う作業は §7。
 
@@ -44,7 +46,7 @@
 | 8 | 最終 transfer 防御（6経路） | 完了 |
 | 9 | 方式別小規模統合test | 完了。§6 の未確認が残る |
 | 10 | 新規 runner、内部36 Node 禁止、外部24 OD は対象外 | **完了（3,000台 runner 3本・軽量検証）。3,000台 simulation 未実行**（第6巻 §13.1） |
-| 11 | 新規 scenario での再実験と比較 | **3,000台正式は未完了。** 2,000台予備検証は進行中（FCFS・signalized 完了、TVT-MP 実行中。第6巻 §13.2・§20） |
+| 11 | 新規 scenario での再実験と比較 | **3,000台正式は未完了。** 2,000台予備検証6ケース（FCFS／TVT-MP／signalized × DUO 600秒／50秒）は完走・監査済み（第6巻 §13.2・§20） |
 
 **履歴.** 単位10「未着手」は本巻初版（2026-12-14）時点の表である。単位11「未着手」は 2026-12-16 までの表である。
 
@@ -113,7 +115,7 @@
 - `research_scripts/run_tvt_mp_6x6_grid_3000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `research_scripts/run_signalized_uxsim_6x6_grid_3000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
 
-**追記（2026-12-17）。** 本メモ更新では Git を確認・操作していない。上記以降に追加された主な作業ファイルは次である（第6巻 §20.1）。
+**追記（2026-12-17）。** 当時、本メモ更新では Git を確認・操作していないと記録した。上記以降に追加された主な作業ファイルは次である、と書いた（第6巻 §20.1）。
 
 - `research_scripts/audit_immediate_u_turn_common.py`
 - `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
@@ -121,7 +123,15 @@
 - `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - `tests/test_immediate_u_turn_common_audit.py`
 - `tests/test_fcfs_2000_immediate_u_turn_audit_output.py`
-- 研究メモ2巻の本追記
+- 研究メモ2巻の当時の追記
+
+**Git基準（利用者指定・最新）。** branch `feature/common-seed-rng-foundation`、最新 push 済みコミット **`e8e9059`**。上記の DUO 600秒禁止版 runner・共通監査・関連 test・前回までの研究メモを含む。**本メモ更新では Git を操作していない。**
+
+**DUO 50秒禁止版 runner（Git 保存対象として未確認）:**
+
+- `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
+- `research_scripts/run_signalized_uxsim_6x6_grid_2000_vehicle_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
+- `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
 
 別件の既存変更 `research_scripts/route_choice_rng_diagnostic.py` は、今回の即時Uターン禁止作業に含めない。進捗第4巻 §22.8 でも、先行研究メモとは別の tracked 変更として記録されている。
 
@@ -142,7 +152,7 @@
 - 研究**標準は 3,000 台**。2,000 台は補助。TVT-MP 標準参加率 80%。DUO 50秒検討と即時 Uターン発見は別問題であり、**禁止改修は 50秒不採用を意味しない**（第6巻 §14）。
 - BATCH も禁止対象だが、標準 3 方式 runner には BATCH を含めていない（BATCH 本体は今後改修予定）。
 - 実装単位10: 3,000台禁止版 runner 3本、内部36 True／外部24 False、py_compile・static validation PASS（第6巻 §13.1）。**3,000台 simulation・即時Uターン0件監査は未実施**。
-- **2,000台・即時Uターン禁止予備検証（第6巻 §20）:** FCFS・signalized は完走・監査0・正式出力成功まで検証済み。TVT-MP は実行中・結果未確認。
+- **2,000台・即時Uターン禁止予備検証（第6巻 §20）:** FCFS／TVT-MP／signalized × DUO 600秒／50秒の **6ケースすべて**完走・内部即時Uターン 0・World／CSV 一致・正式出力成功まで検証済み。詳細は §10・第6巻 §20.2〜§20.8。
 - 反証レビュー: 標準3方式で silent bypass は未発見。全経路証明ではない（第6巻 §15）。
 - baseline horizon 内未到着でも Candidate で同 horizon 内到着し得る可能性を撤回前結論から訂正（第6巻 §16）。実トレース確認は未実施。
 
@@ -154,20 +164,25 @@
 - `diagnostics` の古い Level 2 複製は未変更。
 - リポジトリ全 test は未実行。
 - 監査 JSON キー（第5巻 §32.41.16）。**追記:** 2,000台禁止版では共通監査モジュールと `immediate_u_turn_audit.json`／manifest キーを実装・使用済み（第6巻 §12・§20.1）。3,000台正式比較での最終確定は未了。
-- DUO 更新 **50秒**の最終評価は保留のまま（第5巻 §32.40）。600秒対50秒の採用判断も未決。
+- DUO 更新 **50秒**の最終評価・**正式採用判断**は保留のまま（第5巻 §32.40・第6巻 §20.8・§20.9）。2,000台禁止版での 600秒対50秒比較は実施済みだが、採用を断定しない。
+- 50秒化による方式間の差の**詳しい原因**（未確定）。
 - **3,000台禁止版 runner の simulation 実走行**。
-- **即時 Uターン 0 件の正式監査**（3,000台禁止版の新規 output）。2,000台 FCFS・signalized では確認済み。TVT-MP 2,000台は未確認。
+- **即時 Uターン 0 件の正式監査**（3,000台禁止版の新規 output）。2,000台の6ケースでは確認済み。
 - **実装単位11**の標準 3,000台正式監査・再実験・比較。
-- **TVT-MP 2,000台禁止版**の完走・監査・経済指標（実行中）。
+- 複数 seed での結果の安定性。
+- BATCH 本体の今後の改修。
+- TVT-MP 取引成立率・候補形成数等の追加分析。
 - **baseline と Candidate の到着時刻差**の実交通トレースによる発生確認。
-- 最新 Git 状態（本メモ更新では未確認。歴史記録の push 済み HEAD は **`32fa619`**）。
+- DUO 50秒禁止版 runner 3本の Git 保存対象確認（push 済み基準は **`e8e9059`**。本メモ更新では Git 未操作）。
 
 ## 7. 次に行う作業
 
-1. **TVT-MP 2,000台・即時Uターン禁止**の実走行完了を待つ。完走・交通解消・World／CSV 監査 0・監査 JSON／SHA／manifest・正式出力成功を確認し、本巻 §10 と第6巻 §20.4 へ追記する。結果は推測しない。
-2. 必要なら 2,000台3方式の予備比較を整理する。**正式な 3,000台・3方式全体効率比較入力にはしない。**
-3. **実装単位11**の標準 **3,000台**禁止版 simulation・正式監査・比較へ進む。新規 output を生成し、第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output と既存非禁止版 output は変更しない。
+1. **実装単位11**の標準 **3,000台**禁止版 simulation・正式監査・比較へ進む。新規 output を生成し、第6巻 §13.2 の指標を監査・比較する。既存600秒・50秒 output と既存非禁止版 output は変更しない。
+2. DUO 更新 600秒対50秒の**正式採用判断**は未確定のまま保留する。2,000台結果だけで採用を断定しない（第6巻 §20.8・§20.9）。
+3. 必要なら、TVT-MP 取引成立率等の追加分析、または複数 seed での安定性確認を検討する。**正式な 3,000台・3方式全体効率比較入力にはしない。**
 4. Git 保存は利用者が別途判断する。本メモ更新では Git を操作していない。別件の `research_scripts/route_choice_rng_diagnostic.py` は**含めない**。
+
+**履歴（2026-12-17 §7）。** 当時の次作業は、TVT-MP 2,000台禁止版の実走行完了待ち → 必要なら予備比較整理 → 実装単位11、であった。TVT-MP 600秒完走と DUO 50秒3方式を含む6ケース比較は完了済み（§10・第6巻 §20）。
 
 **履歴（本巻初版 §7）。** 当時の次作業は実装単位10の runner 作成であった（完了済み、第6巻 §13.1）。
 
@@ -185,7 +200,7 @@
 
 第4巻は、TVT-MP の実験・診断・文献メモ、および即時Uターン発見から実装着手前（§21.9.42）までの進捗である。
 
-第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（TVT-MP 2,000台禁止版の結果確認 → 必要なら予備比較整理 → **実装単位11**の 3,000台正式監査）である。
+第4巻の「実装未着手」「次は実装単位1」は当時の再開地点である。本巻初版時点の再開地点は実装単位10であった。現在の再開地点は本巻 **§7**（**実装単位11**の 3,000台正式監査。DUO 600秒対50秒の正式採用判断は未確定のまま）である。
 
 文献調査へ戻るときは第4巻 §22 と、対応する文献正本を読む。即時Uターンの実装へ戻るときは本巻と第6巻を読む。
 
@@ -193,9 +208,11 @@
 
 詳細数値・解釈は第6巻 **§20** を正本とする。本節は進捗要約である。
 
-**位置付け.** 研究標準は 3,000台。2,000台は短時間の予備検証。DUO 既定 600秒。50秒比較・採用判断は未決。即時Uターン禁止は50秒不採用を意味しない。2,000台結果を正式な 3,000台比較へ混入させない。
+**位置付け.** 研究標準は 3,000台。2,000台は短時間の予備検証。内部36 Node 即時Uターン禁止・外部24 OD は対象外。seed 0／42／1／3、departure T=0〜999。TVT-MP 参加1600／非参加400。DUO 600秒と50秒の違いは実 World の経路情報更新間隔。baseline／Candidate 局所 World は未変更。DUO 600秒対50秒の**正式採用判断は未決**。即時Uターン禁止は50秒不採用を意味しない。2,000台結果を正式な 3,000台比較へ混入させない。単一 seed から一般的な方式間優劣を断定しない。
 
-### 10.1 FCFS（検証済み）
+**最新状態.** 6ケースすべて完走・監査・正式出力成功（第6巻 §20.2〜§20.8）。
+
+### 10.1 FCFS・DUO 600秒（検証済み）
 
 - runner: `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
 - 条件: 6×6、2000台、clearance=1、seed 0／42／1／3、departure T=0〜999、DUO 600秒、内部36禁止・外部24 False
@@ -205,7 +222,7 @@
 - 120秒超悪化 49台は待ち時間増加が主因（禁止前Uターンあり 6／なし 43）。平均旅行時間増加 204.408秒、平均経路自由流増加 1.469秒、平均待ち増加 202.939秒。全2000台の経路自由流変化平均 −1.896秒。経路自由流最大増加 48秒、60秒超 0台。出発 600〜799秒に大幅悪化 25台
 - 追加原因調査は利用者が現時点で打ち切りと決定
 
-### 10.2 signalized UXsim（検証済み）
+### 10.2 signalized UXsim・DUO 600秒（検証済み）
 
 - runner: `research_scripts/run_signalized_uxsim_6x6_grid_2000_vehicle_common_seed_rng_prohibit_immediate_u_turn.py`
 - 条件: signal `(59,0,59,0)`、group 0／2、既存 offset、order control なし、最大 12000秒・早期終了。車両・seed・DUO・禁止は FCFS と整合
@@ -214,10 +231,51 @@
 - AWT 149.472秒、AWWT 150.83780611603908、Route-Conditional AWT 144.144秒、Route-Conditional AWWT 146.00457928911408、平均迂回 5.328秒
 - FCFS AWT より 15.148秒長い。以前の 3,000台では signalized が FCFS より効率的だった記録あり。**2,000台・seed 0 の予備検証であり一般化しない**
 
-### 10.3 TVT-MP（実行中・結果未確認）
+### 10.3 TVT-MP・DUO 600秒
 
 - runner: `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn.py`
-- 条件: clearance=1、baseline horizon 30、Candidate Visit 上限 10。車両・seed・DUO・禁止は上記と整合。取引仕様維持。完走方式は 3,000台禁止版と同じ
+- 条件: clearance=1、baseline horizon 30、Candidate Visit 上限 10。車両・seed・DUO 600秒・禁止は上記と整合。取引仕様維持。完走方式は 3,000台禁止版と同じ
 - 実装・`py_compile`／static PASS・出力先未使用確認済み。World／CSV 正式監査と監査 JSON／SHA を接続
-- Mac 標準 Terminal で実走行**開始済み**。完走・監査・経済指標は**未確認**。推測しない
-- 結果確認後に本節と第6巻 §20.4 へ追記する
+
+**歴史（2026-12-17 追記時点）:** Mac 標準 Terminal で実走行**開始済み**。当時、完走・監査・経済指標は**未確認**と記録し、推測しない・結果確認後に追記すると書いた。
+
+**追記（最新）・完走・監査結果:**
+
+- 全2000台完走、traffic clearance 完了、最終 World.T=1271
+- 取引成立 **2112件**、transaction 監査行 2112、Visit 監査行 5408
+- FIFO 違反 0、内部即時Uターン 0、World／CSV 一致、監査 JSON SHA 一致、正式出力成功
+- AWT 113.2935秒、AWWT 105.50067948918266、Route-Conditional AWT 110.8695秒、Route-Conditional AWWT 102.8950185503947、平均迂回 2.424秒
+
+### 10.4 FCFS・DUO 50秒（検証済み）
+
+- runner: `research_scripts/run_fcfs_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
+- 全2000台完走・交通解消、内部即時Uターン 0、World／CSV 一致、正式出力成功
+- AWT 70.821秒、AWWT 73.2040444485532、Route-Conditional AWT 62.373秒、Route-Conditional AWWT 64.85661036692919、平均迂回 8.448秒
+
+### 10.5 TVT-MP・DUO 50秒（検証済み）
+
+- runner: `research_scripts/run_tvt_mp_6x6_grid_2000_vehicle_clearance_1_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
+- 全2000台完走、traffic clearance、最終 World.T=1193
+- 取引成立 **2513件**（600秒比 +401件、約19.0%。成立数増加だけで制度の優劣・正常性は断定しない。候補形成数・成立率の詳細比較は未実施）
+- transaction 2513、Visit 6479、buyer 2878、seller 3282、nonparticipating 319、actual arrival 6479
+- FIFO 0、内部即時Uターン 0、World／CSV 一致、監査 JSON SHA 一致、正式出力成功
+- 利用者 Terminal 独立監査 10項目すべて PASS
+- exec_simulation 8535.692秒、script total 8582.003秒
+- AWT 55.4795秒、AWWT 54.2507586040667、Route-Conditional AWT 47.0315秒、Route-Conditional AWWT 45.72033630385337、平均迂回 8.448秒
+
+### 10.6 signalized UXsim・DUO 50秒（検証済み）
+
+- runner: `research_scripts/run_signalized_uxsim_6x6_grid_2000_vehicle_common_seed_rng_prohibit_immediate_u_turn_duo_update_50s.py`
+- signal `(59,0,59,0)`、group 0／2、既存 offset 維持
+- 全2000台完走・交通解消、最終 World.T=1653
+- 内部即時Uターン 0、World／CSV 一致、監査 JSON SHA 一致、正式出力成功
+- 利用者 Terminal 独立監査 全項目 PASS
+- AWT 219.9755秒、AWWT 231.58464512692444、Route-Conditional AWT 186.6875秒、Route-Conditional AWWT 194.16797264240944、平均迂回 33.288秒
+
+### 10.7 6ケース比較要約（観測）
+
+- DUO 600秒→50秒の AWT: FCFS 約47.3%改善、TVT-MP 約51.0%改善、signalized 約47.2%悪化
+- 今回の 2,000台・seed 0 では TVT-MP が両 DUO 条件で3方式中最も AWT が短い
+- signalized では50秒化に伴い平均迂回時間が大きく増加（5.328→33.288秒）。原因は未確定
+- 以前の 3,000台では signalized が最も効率的だった記録あり。今回の2,000台と区別する
+- 詳細表・解釈上の限界は第6巻 §20.8。未確定事項は第6巻 §20.9・本巻 §6
