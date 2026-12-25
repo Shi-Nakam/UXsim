@@ -38,6 +38,8 @@
 
 **追記（2026-12-25）:** 新 BATCH 設計再検討の現在地は §14。形成規則は BATCH メモ §1H.28、今回の採否は §1H.30 と第5巻 §32.42。
 
+**追記（2026-12-25、文献）:** 先行研究の第二段階中間校正は本巻 **§15** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は FRAMEWORK §5F。第三段階へは進まない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
+
 読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施済みである。詳細は第6巻 §6.6・§10.5・§15〜§17・§20。
 
 最新の技術記録・詳細数値の正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。本巻は主要結果と再開地点の要約である。
@@ -571,3 +573,23 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **未解明・未確定.** 新 BATCH 実装、計算負荷、正式採用。混合運用の参照条件。到着前確定型の必要性。DUO 50秒の正式標準採用。signalized 参考比較条件。指数分布投入仕様。
 
 本節の追記では、メモ以外のファイルを変更していない。production、runner、test、研究 output は変更していない。Git 操作は行っていない。Git 保存状態は未確認である。
+
+## 15. 先行研究の第二段階中間校正（2026-12-25）
+
+本節は文献調査の進捗要約である。§14の新BATCH設計再検討は変更しない。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は `ORDER_EXCHANGE_LITERATURE_POSITIONING_FRAMEWORK.md` §5F である。`ORDER_EXCHANGE_PROGRESS_4.md` §22 は歴史的記録として維持し、本作業では編集していない。
+
+**対象と目的.** 詳細調査済みの Lin・Jabari、Schepperle・Böhm、PEXIC の3系列について、比較用語、評価粒度、横断比較軸、第一段階採点、残る第二段階候補への比較様式を揃えた。
+
+**位置づけ.** 第二段階途中の中間校正である。3系列を第三段階の最重要競合として確定していない。第三段階へは進まない。第三段階の正式閾値、対象数、対象系列も確定していない。
+
+**実施内容.** 12項目の横断整合を行った。制度・取引の単位、当事者対応、payment・compensation、formal economic properties、incentive compatibility、participation・nonparticipation、physical feasibility、network integration、predictionとactual、構造的前提、TVT-MPとの共通点・差別化、採点と概念位置である。
+
+**主要結論.** 比較用語を揃えても制度構造は同一化しない。Lin・Jabariは group-level TU、TSEは1対1のbilateral exchange、PEXICはsignal planとprice vector、TVT-MPはbaseline順位からのmulti-party Candidateである。複数candidateの探索と、複数sellerの成立取引は別である。Budget balanceとIRは別である。金銭移転の存在だけをTVT-MPの独自性にしない。差別化候補は組合せであり、最終独自性としては未確定である。相手系列が強い軸と、TVT-MP側の弱点は §25.11 と FRAMEWORK §5F.3 に残した。
+
+**採点.** Schepperle・Böhmは X を 2,2,1,1,1,1 から 2,2,1,2,1,2 へ更新した。X合計は8から10。Y合計3は維持。X3=1とX5=1は維持。X4はTSEの特定不利益Vehicleへの直接移転により1から2。X6はvoluntary exchange、拒否権、same-lane slot-order protectionにより1から2。概念ラベルは確認未了である。X合計10は点数帯ではHighに入るが、制度Highの追加実質条件はX3=1のため未充足であり、新しい閾値は作っていない。Lin・JabariはX合計10、Y合計6を維持。PEXICはX合計11、Y合計3を維持。§24.17は変更していない。
+
+**未確認.** 主要残件は §25.14。追加資料の取得は行っていない。SB-P4全文は資料未入手のままである。TSEのpayment式とbudget更新式は原文の該当式未固定のままである。
+
+**次の直接作業.** 当初の三段階調査計画と、第一段階・第二段階の候補移送実績を正本文書で再確認する。その後に、3系列以外の第二段階対象を特定し、残る第二段階候補の詳細調査へ進む。第三段階へは進まない。第一段階30〜50、第二段階10程度、第三段階1〜3は暫定記憶であり、正本確認前に確定しない。
+
+**編集範囲.** 編集したのは文献詳細正本、FRAMEWORK、本PROGRESS_5だけである。BATCHメモ、NOTES_5、NOTES_6、PROGRESS_4、production、test、runner、研究スクリプト、実験出力は変更していない。Git操作は行っていない。

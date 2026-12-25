@@ -489,6 +489,8 @@ FRAMEWORK §3.3の「交通評価のネットワークへの埋込み」は、�
 
 **未確認事項。** Time-Slot Exchangeの詳細（FRAMEWORK §9でも未確定として残る歴史的項目）。初期auctionと交換の論文分担。補償の支払先。
 
+**歴史的注記（2026-12-25）。** 本§8.2本文のX=2,2,1,1,1,1、X合計8、制度Medium-High、および「直接移転は限定的」「循環帳簿は確認できない」「補償の支払先」は、第一段階および第二段階追加原文確認前の記録である。追加原文後の制度事実は§23を優先する。第二段階中間校正による最新採点は§25.12である。最新値はX=2,2,1,2,1,2、X合計10、Y合計3である。概念ラベルは§12の既存基準だけでは確定できず、確認未了である。本§8.2本文は当時の記録として削除しない。
+
 ### 8.3 Sayinら
 
 **文献または系列の識別情報。** Sayinらの交差点token／mechanism系列。IEEE Xploreから最初に保存したPDFが先頭1ページだけだったため、資料確認経緯は§9に独立記録する。正式書誌・DOIは要出典固定。引用時は利用可能な正式文献を再確認する。
@@ -750,6 +752,16 @@ FRAMEWORK §3.3の「交通評価のネットワークへの埋込み」は、�
 
 **理由。** 実装は静的bid coefficientであり、dynamic balance、控除、移転、将来繰越しが未実装。credit、token、social credit等の名称だけで加点しない規則の適用例。循環creditとして記載しない。
 
+### 10.6 Schepperle・Böhm系列 X4：1から2、X6：1から2（2026-12-25）
+
+本項は、第二段階中間校正による採点修正の履歴索引である。詳細な旧値、新値、コードブック定義、原文根拠、反対方向の根拠、概念ラベル、比較説明への影響は§25.12に置く。コードブック§4、§6.3〜§6.6の定義は変更していない。
+
+- X4：1から2。根拠は、TSEで早いslotを譲る特定Vehicleへ直接paymentが移転することである（§23.5）。個別損失の全額補償は必須条件ではない。ITSA全体へ一般化しない。
+- X6：1から2。根拠は、TSEのvoluntary exchange、candidateの拒否権、same-lane slot-order protectionが制度ルールとして確認されていることである（§23.4、§23.6）。TVT-MP型の非参加Visit保護は必須条件ではない。
+- X3=1、X5=1、X1=2、X2=2、Yは維持する。
+- 修正後Xは2, 2, 1, 2, 1, 2、X合計10。Y合計3は維持する。
+- 概念ラベルは、X合計10が§12.1の点数帯ではHighに入る一方、§12.3の追加実質条件を満たさないため、確認未了とする。新しい閾値は作らない。
+
 ---
 
 ## 11. 修正後の統合採点表
@@ -759,7 +771,7 @@ FRAMEWORK §3.3の「交通評価のネットワークへの埋込み」は、�
 | 研究系列 | X1 | X2 | X3 | X4 | X5 | X6 | X合計 | Y1 | Y2 | Y3 | Y4 | Y5 | Y6 | Y合計 | 概念位置 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PEXIC系列 | 2 | 2 | 2 | 2 | 1 | 2 | 11 | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 制度High・network Low |
-| Schepperle・Böhm系列 | 2 | 2 | 1 | 1 | 1 | 1 | 8 | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 制度Medium-High・network Low |
+| Schepperle・Böhm系列 | 2 | 2 | 1 | 2 | 1 | 2 | 10 | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 確認未了（点数帯High、追加実質条件未充足）・network Low |
 | Sayinら | 2 | 2 | 2 | 1 | 2 | 2 | 11 | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 制度High・network Low |
 | Lin・Jabari系列 | 2 | 2 | 2 | 2 | 1 | 1 | 10 | 2 | 1 | 2 | 0 | 1 | 0 | 6 | 制度High・network Medium |
 | Rey・Levin・Dixit | 2 | 2 | 1 | 1 | 2 | 0 | 8 | 1 | 1 | 0 | 0 | 0 | 0 | 2 | 制度Medium-High・network Low |
@@ -768,9 +780,22 @@ FRAMEWORK §3.3の「交通評価のネットワークへの埋込み」は、�
 | Collection Auctions | 2 | 2 | 0 | 0 | 0 | 1 | 5 | 2 | 1 | 0 | 0 | 0 | 0 | 3 | 制度Medium・network Low |
 | Karma系列 | 2 | 2 | 2 | 2 | 1 | 2 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 制度High・network Low |
 
-同点または近い点数でも、研究の強みは異なる。例えばSayinらとKarma系列はX合計がいずれも11だが、前者は交差点物理と条件付きstrategy-proofness、後者は交差点物理なしとNash equilibriumである。Lin・JabariとPEXICはX合計がいずれも10だが、Y合計とX2・Y3が異なる。Carlino・Boyles・StoneとSchepperle・Böhm系列はX合計がいずれも8だが、network深度が大きく異なる。合計点を研究品質の順位として読まない。
+**現在値に基づく比較説明（2026-12-25時点）。** 直上の表が最新採点である。合計点を研究品質の順位として読まない。
 
-**更新（2026-11-27）。** 直前の「Lin・JabariとPEXICはX合計がいずれも10」は、PEXICのX2再採点前の比較である。最新値ではPEXICはX合計11、Lin・JabariはX合計10である。この1点差を研究品質の順位として読まない。PEXICの強みは、VDS加重のphase allocation、budget balance、Paretoとenvyのformalな制度深度である。Lin・Jabariの強みは、複数payer・payee、controller compatibility、arterial評価である。強みは異なる。SayinらとKarma系列がいずれもX合計11である例は、そのまま維持する。PEXICも最新のX合計は11であるが、Sayinらの条件付きstrategy-proofnessやKarma系列の交差点物理なしとは別の11である。
+- **Lin・Jabari系列：** X合計10、Y合計6。制度High・network Medium。
+- **Schepperle・Böhm系列：** X合計10、Y合計3。network Low。制度概念ラベルは確認未了である（§12.1の点数帯ではHighに入る一方、§12.3の追加実質条件は未充足。§25.12参照）。
+- **PEXIC系列：** X合計11、Y合計3。制度High・network Low。
+- **Carlino・Boyles・Stone：** X合計8、Y合計10。制度Medium-High・network High。
+
+X合計が近い系列の例として、Lin・JabariとSchepperle・BöhmはいずれもX合計10だが、Y合計は6対3であり、network深度はMedium対Lowである。Lin・JabariとPEXICはX合計が10対11であり、Y合計は6対3である。Schepperle・BöhmとCarlino・Boyles・StoneはX合計が10対8であり、Y合計は3対10である。SayinらとKarma系列はいずれもX合計11だが、前者は交差点物理と条件付きstrategy-proofness、後者は交差点物理なしとNash equilibriumである。PEXICのX合計11は、SayinらやKarma系列の11とは内訳が異なる。
+
+**歴史的比較説明（§11初版付録、2026-09-25〜2026-11-26時点の主な比較文）。** 次の段落は当時の採点表直後に置いた比較文である。削除せず、当時の記録として残す。現在値と矛盾する箇所がある。
+
+同点または近い点数でも、研究の強みは異なる。例えばSayinらとKarma系列はX合計がいずれも11だが、前者は交差点物理と条件付きstrategy-proofness、後者は交差点物理なしとNash equilibriumである。**当時は** Lin・JabariとPEXICもX合計がいずれも10であったが、Y合計とX2・Y3が異なる。**当時は** Carlino・Boyles・StoneとSchepperle・Böhm系列もX合計がいずれも8であったが、network深度が大きく異なる。合計点を研究品質の順位として読まない。
+
+**歴史的比較説明の追記（2026-11-27）。** 直前の歴史段落における「Lin・JabariとPEXICはX合計がいずれも10」は、PEXICのX2再採点前の比較である。当時の更新時点では、PEXICはX合計11、Lin・JabariはX合計10へ読み替えていた。PEXICの強みは、VDS加重のphase allocation、budget balance、Paretoとenvyのformalな制度深度である。Lin・Jabariの強みは、複数payer・payee、controller compatibility、arterial評価である。強みは異なる。SayinらとKarma系列がいずれもX合計11である例は維持する。PEXICのX合計11は、Sayinらの条件付きstrategy-proofnessやKarma系列の交差点物理なしとは別の11である。
+
+**歴史的比較説明の追記（2026-12-25、Schepperle・Böhm再採点前後）。** 直前の表におけるSchepperle・Böhm系列X=2,2,1,1,1,1、X合計8、制度Medium-Highは、第二段階中間校正前の値である。最新値は上表のとおりX=2,2,1,2,1,2、X合計10、Y合計3、network Lowである。概念ラベルは確認未了である。旧値は§8.2、§25.12にも残す。歴史段落の「Carlino・Boyles・StoneとSchepperle・Böhm系列はX合計がいずれも8」は、再採点前の比較である。現在値ではSchepperle・BöhmはX合計10、Carlino・Boyles・StoneはX合計8のままである。詳細は§25.12である。
 
 TVT-MPはこの表に配置しない。
 
@@ -2531,6 +2556,8 @@ Schepperle・Böhm系列は、既存の交差点通過権を時間価値に基�
 
 **歴史的注記（2026-11-26）。** 本§22は、TSE原論文後半、TSE short paper、ITSA全文、Concurrent auction全文の追加確認前に作成した2026-11-02時点の記録である。追加原文による最新のSchepperle・Böhm系列評価は§23を参照する。本§22に残る「本文の該当箇所を未取得」等のうち、§23で解消された事項は§23を優先する。本§22本文は当時の記録として削除しない。
 
+**歴史的注記（2026-12-25）。** 本§22の「第一段階採点は変更しない」「X=8」「制度Medium-High」「X6=1と整合」は、2026-11-02時点の記録である。最新の制度事実は§23、最新の採点は§25.12である。最新値はX合計10である。概念ラベルは確認未了である。本§22本文は削除しない。
+
 ## 23. Schepperle・Böhm系列の追加原文に基づく第二段階詳細更新（2026-11-26）
 
 本節は第一段階採点の再実施ではない。第二段階の詳細比較を、追加原文に基づいて更新する。第三段階へ送る構造的前提の判定材料も記録する。§23.1〜§23.7は、資料台帳、系列内の制度関係、TSR、TSEの詳細正本である。ITSAとConcurrent auctionの詳細は、後続する§23.8以降に追加予定であり、本工程では書かない。第一段階採点は本工程では変更しない。
@@ -3152,6 +3179,8 @@ Network の残件は次である。Spillback、downstream blocking、adjacent-in
 
 **文献調査の再開地点。** Schepperle・Böhm系列の詳細正本は本§23である。§22は、追加原文の確認前の歴史的記録として残す。§22本文は削除しない。次の文献対象は PEXIC 系列である。PEXIC については、journal 全文と博士論文全文を入手済みである。X2 と Y1 の再採点候補がある。次の直接作業は、PEXIC の第二段階の正式適用である。PEXIC の本文詳細は本節に書かない。Schepperle・Böhm系列の採点の再確認は、直接競合3系列の横断整合のときに行う。本節の完了だけでは採点を動かさない。
 
+**歴史的注記（2026-12-25）。** 直前の「第一段階採点は本節で変更しない」「X合計8」「制度 Medium-High」「横断整合のときに行う」は、2026-11-26時点の記録である。制度事実の最新正本は本§23のままである。採点の最新値は§25.12である。最新値はX=2,2,1,2,1,2、X合計10、Y合計3である。概念ラベルは確認未了である。本§23本文は削除しない。
+
 **実装・実証との分離。** 本§23は先行研究の調査だけを記録する。TVT-MP の実装仕様は変更しない。FCFS、TVT-MP、signalized UXsim の最新の実証数値は、本節へ転載しない。実装と実証の正本は別文書である。本節を書いたことを理由に、runner、production、test、output を変更しない。文献調査の再開地点と、実装作業の再開地点は、別のままである。
 
 ## 24. PEXIC系列への第二段階詳細適用と構造的前提評価（2026-11-26）
@@ -3551,3 +3580,444 @@ PEXICで確認済みの事実は次である（§24.3、§24.7、§24.11）。Co
 **概念ラベルと比較説明。** X合計が10から11へ増えても、制度Highの閾値の内側に留まる。Y合計が2から3へ増えても、network Lowの内側に留まる。概念ラベルの閾値は変更していない。§11の比較文のうち、Lin・JabariとPEXICがいずれもX合計10だとした箇所は、再採点前の比較として残し、最新ではPEXICが11、Lin・Jabariが10であると注記した。この差を研究品質の順位として読まない。採点の変更は、研究の優劣の並べ替えではない。既存コードブックへの再適用である。
 
 **比較説明への影響。** 直接競合であることは変わらない。変わるのは、選好の結合を「auctionより弱い」と説明しないこと、交差点物理を「簡略」と説明しないことである。TVT-MPとの差は、なおnetwork、非参加、actualの監査に置く（§24.14）。FRAMEWORKとPROGRESS_4への要約反映は、本小節の次の直接作業であり、本小節ではそれらのファイルを変更しない。
+
+**歴史的注記（2026-12-25）。** 直前の「FRAMEWORKとPROGRESS_4への要約反映」は、2026-11-27時点の次作業である。PEXICの最新採点は本§24.17のまま維持する。第二段階中間校正の詳細正本は§25である。本§24.17のX合計11、Y合計3、制度High・network Lowは変更しない。
+
+## 25. 第二段階詳細調査済み3系列の横断整合と残る第二段階候補への比較様式（2026-12-25）
+
+本§25を、Lin・Jabari、Schepperle・Böhm、PEXICの第二段階中間校正の詳細正本とする。§21、§23、§24、§24.17は削除しない。それらの制度手順、simulation条件、全効果量は本節へ大量転載しない。本節が記録するのは、3系列を同じ比較軸へ載せたときに新たに明確になった判断、用語、粒度、採点整合、残件、再開方法である。
+
+本節は第三段階への移行ではない。3系列を第三段階の最重要競合として確定しない。第三段階の正式閾値、対象数、対象系列も確定しない。コードブック§4、§6、§7の定義は変更しない。TVT-MPの実装仕様は変更しない。
+
+### 25.1 横断整合の目的、対象、位置づけ
+
+**対象。** 第二段階で詳細調査済みの有力な直接競合3系列である。
+
+1. Lin・Jabari系列。詳細正本は§21。
+2. Schepperle・Böhm系列。初回適用は§22。追加原文後の最新詳細は§23。
+3. PEXIC系列。詳細正本は§24。正式再採点は§24.17。
+
+これらは、第三段階へ送る最重要競合として確定した3系列ではない。第二段階の途中で、比較の物差しを揃えるための中間校正対象である。
+
+**目的。** 次の5点である。
+
+1. 比較用語を統一する。
+2. 評価粒度を統一する。
+3. 横断比較軸を安定させる。
+4. 第一段階採点の不整合を除く。
+5. 残る第二段階候補へ適用できる比較様式を作る。
+
+**位置づけ。** 第一段階は正式採用済みである（§19）。第二段階の比較方法は§20である。3系列の個別詳細は§21、§23、§24である。本節はその後の横断整合である。個別詳細調査のやり直しではない。第三段階の構造的前提依存性の正式評価でもない。
+
+**本節で確定しないもの。**
+
+- 第三段階の開始
+- 第三段階へ送る系列の確定
+- 第三段階の正式閾値
+- 第一段階、第二段階、第三段階の固定件数
+- 残る第二段階候補の最終一覧
+- TVT-MPの最終配置
+- 差別化候補の最終的独自性
+
+**読み方。** 原文事実、formal property、simulation result、著者の主張、future work、こちらの評価、未確認事項を分ける。同じ用語でも制度構造が違う場合は、用語を揃えても構造を同一化しない。系列内に複数mechanismがある場合は、mechanism単位の違いを残す。
+
+### 25.2 比較単位と当事者対応
+
+比較の最初の軸は、何を一つの制度単位とし、誰が当事者になるかである。複数の相手候補が存在することと、複数のsellerが一つの成立取引へ入ることは別である。
+
+**Lin・Jabari。** 制度単位は、旧control strategy `S(t)` と更新後strategy `S*(t)` の比較である。Vehicleごとの予測discharge time差を計算し、VOTとの積でGroup A、Group B、Group Cへ分ける。FormalなTU gameのplayerは、個々のVehicleではなくGroup AとGroup Bである。Payerは複数、payeeも複数になり得る。Group-levelのplayerと、個別Vehicleの支払・受取は別の層である。原論文のabstractにはtime buyer、time sellerという語がある。Formalな支払構造の比較ではpayer・payeeを基本用語とする。Lin・Jabariのtime sellerと、TVT-MPの順位sellerおよびactual payeeを同一視しない。根拠は§21.2、§21.3である。
+
+**Schepperle・Böhm。** 系列内の段階を分ける。TSRとITSAはinitial allocationである。TSEはpost-allocationのbilateral exchangeである。Free ChoiceとClockedはConcurrent auctionであり、TSEの後継ではない。TSEでは、複数candidateは1対1の相手を探す集合である。成立する交換はinitiatorと一人のcandidateの1対1である。Candidate集合の複数性と、成立取引のmulti-party性を混同しない。ITSAのauction winnerは、一つのslotを取る1台のcandidateである。Winnerをsellerと呼ばない。Basic ITSAの支払先はintersection agentであり、slotを譲ったVehicleではない。根拠は§23.2、§23.4、§23.8、§23.12である。
+
+**PEXIC。** 制度単位は、signal phase allocationと、その後のVehicle別delay allocationおよびVehicle別price vectorである。Buyerとsellerのbilateral exchangeではない。誰が誰のslotを買ったか、という取引台帳は中核ではない。正のpriceは支払側、負のpriceは受取側である。負のpriceをsellerの必要補償とは呼ばない。根拠は§24.2、§24.3、§24.4である。
+
+**TVT-MP。** 制度単位は、baseline順位から形成するmulti-party Candidateである。一つの成立取引にbuyerと複数sellerが入り得る。順位変化上のsellerと、実際に補償を受け取るactual payeeは分離し得る。この分離は、Lin・Jabariのpayee、TSEのslot譲渡Vehicle、PEXICの負のprice受取人とは別の対応である。
+
+**横断判断。** 「複数当事者」「補償」「交換」という語だけでは、取引単位は揃わない。Lin・Jabariはgroup対groupのTU移転である。TSEは1対1のslot交換である。PEXICは全体最適化のあとの価格ベクトルである。TVT-MPはbaseline順位列のmulti-party変換である。比較では、探索集合、成立単位、支払単位を分けて書く。
+
+### 25.3 Payment、compensation、revenue、budget balance
+
+本小節は金銭の流れだけを扱う。Budget balanceとIRは混同しない。金銭移転の存在だけをTVT-MPの独自性にしない。
+
+**Lin・Jabari。** Group AからGroup Bへの総side paymentを `α` とする。`α` はnatural compromiseで決まる。Payer側では、各Vehicleの予測時間利得価値へ比例配分する。Payee側では、各Vehicleの予測時間損失価値へ比例配分する。総payer支払額と総payee受取額はともに `α` である。Operator revenueは0である。これはbudget balanceである。各payeeが自身の時間損失価値の全額を必ず受け取る構造ではない。根拠は§21.3、LJ-C06である。
+
+**Schepperle・Böhm。** Mechanismごとに会計が違う。
+
+- **TSE。** 早いslotを得るVehicleから、slotを譲るVehicleへ支払う。Intersection agentとExchange agentは支払主体にならない。著者はbudget-balancedと判定する。総支払額の正確な式、成立後のbudget更新式、繰越し、循環帳簿の詳細は、原文の該当式未固定である。Vehicle間paymentの存在と、残高更新を伴う循環媒体の確認は別である。根拠は§23.5である。
+- **Basic ITSA。** Winnerがsecond-highest bidをintersection agentへ支払う。これはauction revenueである。Seller compensationではない。Driver間のzero-sum transferではない。根拠は§23.9である。
+- **ITSA with subsidies。** 後続が前方candidateのbidを上乗せし、競争力を上げる。譲ったslotの補償ではない。正確な支払・按分式は未固定である。根拠は§23.10である。
+- **Concurrent auction。** 支払規則の名前はsecond-priceである。受取主体は頁未固定である。TSEのVehicle間会計から推測しない。根拠は§23.13である。
+
+**PEXIC。** Envy-minimizingなVehicle別price vectorを付ける。正のpriceは支払、負のpriceは受取である。Priceの合計は0である。Operator revenueは0である。負のpriceは、envyを下げるための受取であり、特定sellerの必要補償額としては定義されていない。根拠は§24.4である。
+
+**TVT-MP。** 文献比較用に、§19.3が記録する会計関係だけを分けて書く。新しいsettlement規則はここでは作らない。
+
+1. **Candidate形成時のseller。** Baseline順位からmulti-party Candidateを形成するとき、順位変化上のbuyerと複数のsellerを明示する（§15）。
+2. **各sellerの必要補償額 `R_s`。** 遅延するsellerについて、正の予想遅延に基づき `R_s` を計算する（§19.3.3）。
+3. **Seller必要補償総額 `R`。** `R = \sum_s R_s` である（§19.3.1）。
+4. **Buyer側の支払配分。** buyer \(b\) の支払額は `P_b = R \cdot G_b / G` であり、`G = \sum_b G_b` である（§19.3.1）。Buyer側が負担するのは補償総額 `R` であり、利得総額 `G` 全額ではない（§19.3.2）。
+5. **Actual settlementにおける受取主体。** 選択候補のsettlementにおいて、§19.3.1は seller \(s\) の実補償額を `C_s = R_s` と記録する。順位変化上のsellerとactual payeeの分離は、§15・§19.3.5で差別化候補として言及される。本節では、会計恒等式の seller 添字と、実交通上の受取主体を同一視しない。
+6. **Budget balanceの成立単位。** 取引全体について `\sum_b P_b = R` かつ `\sum_s C_s = R` が成り立つ（§19.3.1）。これはbuyer群とseller側補償義務総額の一致であり、各buyer支払が個々の `R_s` に一対一対応するという意味ではない。個別Vehicleの受取額の対応と、総額一致を混同しない。
+
+Budget balance自体は§19.3のとおり既に持つが、独自貢献にはしない。
+
+**横断判断。** 四つの移転を一つの「補償」と呼ばない。
+
+| 系列またはmechanism | 支払う側 | 受け取る側 | 合計の性質 | 個別必要補償 |
+| --- | --- | --- | --- | --- |
+| Lin・Jabari | Group Aの複数payer | Group Bの複数payee | 総支払＝総受取＝`α` | 各payeeの全額補償ではない |
+| TSE | 早いslotを得るVehicle | 早いslotを譲るVehicle | 著者判定のbudget balance。更新式は未固定 | 支払式未固定。全額補償は未確認 |
+| Basic ITSA | Winner | Intersection agent | Auction revenueが残る | Seller補償ではない |
+| ITSA with subsidies | 後続を含む上乗せ | 競争力の上乗せ。会計式は未固定 | Subsidy会計は未固定 | Seller補償ではない |
+| PEXIC | 正のpriceのVehicle | 負のpriceのVehicle | Price合計0 | 負のpriceは必要補償ではない |
+| TVT-MP | Buyer側（`P_b`） | Settlementでは `C_s=R_s`（§19.3.1）。順位sellerとactual payeeは分離し得る | `\sum_b P_b = \sum_s C_s = R` | 各sellerに `R_s`。個別支払と `R_s` の一対一対応ではない |
+
+Budget balanceが成立しても、各VehicleのIRは自動では出ない。PEXICの合計0、Lin・Jabariの `α` 一致、TSEの著者判定、TVT-MPの `\sum_b P_b = \sum_s C_s = R` は、いずれもIRの証明ではない。
+
+### 25.4 IR、Pareto、envy、fairness
+
+次を一つのfairnessへまとめない。Group-level rationality。Vehicle-level IR。Voluntary acceptance。Formal IR theorem。Pareto optimality。Pareto improvement。Envy minimization。Envy-free。Income equity。Weighted waiting improvement。Starvation protection。Long-run fairness。
+
+**Lin・Jabari。** Formalに確認できるのは、Group AとGroup Bのaggregate payoff、Pareto-optimal frontier上のnatural compromise、threat payoff以上のgroup-level TU rationalityである。Vehicle-level IR、every-user Pareto improvement、各payeeの全額補償は確認できない。Majority-user average benefitはsimulation resultであり、every-user Pareto improvementではない。根拠は§21.4、LJ-C03である。
+
+**Schepperle・Böhm。** TSEのcandidateは、提示が自身のvaluationを上回る場合に同意する。これはvoluntary acceptanceである。Formalなex-post IR theoremとしては固定していない。Voluntary exchangeをformal IR theoremと呼ばない。Basic ITSAの静的second-price truthfulnessは申告の性質であり、fairnessではない。ITSAのsimulationでは、valuation-weighted waiting timeの改善と、average waiting timeの微増、低valuation Vehicleの待ち負担悪化が両立する。加重待ちの改善を全員の改善と呼ばない。TSEはTSRと組むとき、著者がstarvation回避の継承を説明する。これは著者の主張であり、TSRのwaiting-time上限のformal式は未固定である。ITSAはstarvation回避を保証しない。根拠は§23.5、§23.6、§23.9、§23.11である。
+
+**PEXIC。** Pareto optimalityは、実行可能なsignal planの中で合計utilityを最大にする、という意味である。Baselineからの全員改善ではない。Envy minimizationは価格段階の目的である。完全なenvy-freeは、物理制約のもとでは一般に保証されない。Envy minimizationはincome equityではない。FormalなIR theoremは未取得である。Category平均のutility改善を、全Vehicleのex-post IRと呼ばない。根拠は§24.5、§24.9である。
+
+**TVT-MP。** Seller別必要補償 `R_s` があっても、全取引のex-post IRは自動保証されない。FormalなPareto theoremは未確定である。Actual監査をIR保証と呼ばない。
+
+**横断判断。** 3系列はいずれも、何らかの効率または加重指標の改善を報告し得る。その改善を、Vehicle-level IR、every-user Pareto improvement、income equity、starvation protection、long-run fairnessと同一視しない。TVT-MPとの比較でも、同じ区別を維持する。
+
+### 25.5 Incentive compatibility
+
+次を区別する。Strategy-proofness。DSIC。BIC。Approximate BIC。Ex-post IC。Static second-price truthfulness。Non-IC pricing。Truthful valuation assumption。Limited misreporting simulation。Complete information。Strategic bidding outside research scope。
+
+**Lin・Jabari。** Single-agentのmarginal VOT misreportと、approachでの意図的停止によるgamingの限定simulationがある。Misreporting deterrenceは限定simulation resultである。一般的strategy-proofness、DSICは未提示である。共謀、繰返しgame、route虚偽申告は未検証である。根拠は§21.5、LJ-C04である。
+
+**Schepperle・Böhm。** Mechanismごとに誘因性質が違う。
+
+- Basic ITSA：静的second-priceのtruthfulness。系列全体のstrategy-proofnessではない。
+- TSE：著者判定としてpricingはincentive compatibleではない。
+- ITSA with subsidies：incentive compatibleではない。
+- Concurrent auction：bidding strategyは研究対象外。Second-priceという名称からstrategy-proofとはしない。
+
+根拠は§23.5、§23.9、§23.10、§23.13である。
+
+**PEXIC。** Journalの基本modelはcomplete informationであり、correct VDSを既知入力とする。Strategy-proofではない。博士論文はasymptotic BIC approximationを追加する。PEXIC priceとBIC priceの平均差は、一般に0.01ドル未満である。DSICでもex-post ICでもない。根拠は§24.6である。
+
+**TVT-MP。** Strategy-proofnessは未証明である。基本実験の正しいVOT申告仮定は、支配戦略の証明ではない。VOT虚偽申告によるallocation、payment、utility、network外部効果への影響は将来課題である。Actual監査をIC保証と呼ばない。
+
+**横断判断。** 3系列のうち、formalな誘因性質として最も強いのはBasic ITSAの静的truthfulnessである。それは系列全体にも、TSEにも、PEXICにも、Lin・Jabariにも移さない。Complete information、truthful valuation仮定、限定simulation、approximate BICを、同じ「正直申告」と呼ばない。
+
+### 25.6 Participation、voluntary participation、full participation、nonparticipation
+
+次を分ける。制度全体への参加。Initial allocationへの参加。個別exchangeへの参加。Request、acceptance、refusal。Full participation。Formal opt-out。Nonparty。Nonparticipant。Payment不参加。Traffic position protection。
+
+**Lin・Jabari。** 非参加VehicleはVOT=0とし、Group Cへ入り、TU gameとpaymentへ参加しない。支払0、受取0である。これはpayment不参加である。Baseline順位、discharge time、actual delayの保護ではない。根拠は§21.6である。
+
+**Schepperle・Böhm。** TSEはvoluntary bilateral exchangeである。Candidateは同意しない限り当事者にならない。Same-laneの前後Vehicleには、交換後もslot順を悪化させない制約がある。これはnonpartyの限定的なslot-order protectionである。System nonparticipantの保護ではない。Actual crossing timeやutilityの不変でもない。Initial allocationのfairnessは、任意参加だけでは保証されない。根拠は§23.4、§23.6である。
+
+**PEXIC。** 基本modelはfull participationである。Horizon内の全Vehicleが配分とpriceに参加する。Nonparticipating Vehicleの混在と、voluntary participationのequilibriumは未検証である。TSEのvoluntary exchangeと混同しない。根拠は§24.6、§24.15である。
+
+**TVT-MP。** Participation状態をVOTから分離する。Nonparticipating Vehicleを実交通へ混在させる。Nonparticipating Visitの、他者間取引による直接的baseline順位後退を防ぐ。Actualな間接外部効果は別に評価する。この手続的保護を、3系列のpayment不参加、拒否権、slot-order保護、full participationと同一視しない。
+
+**横断判断。** Nonparty、nonparticipant、payment不参加、full participationは別概念である。TSEの拒否権とslot-order保護は、TVT-MP型の非参加Visit保護と同じではない。同時に、TVT-MP型保護がないことだけを理由に、TSEの参加条件と限定的非当事者保護を「制度化されていない」とはしない。この区別は§25.12のX6判定に使う。
+
+### 25.7 Physical feasibility
+
+交差点内部の物理と、network統合は分ける。本小節は内部物理だけを扱う。Networkは§25.8である。
+
+**Lin・Jabari。** Reservation-based controlでは、物理的に不可能な追越しを除いたadmissible discharge permutationが候補空間を制約する。Phase switchingでは、conflict-freeなphase sequenceを扱う。Max-weightでは、各junctionのphase選択とqueue状態を扱う。根拠は§21.7、LJ-A08、LJ-A09である。
+
+**Schepperle・Böhm。** Same-lane order、no overtaking、既存reservationとのconflict回避がある。Concurrent auctionでは、IE、LE、CAE、conflict area、Vehicleごとのspace-time consumption、reservation failure、cancel、reauctionを扱う。交差点内部の物理は、IEだけの理解より具体的である。根拠は§23.3、§23.12、§23.13、§23.14である。
+
+**PEXIC。** Complete 8-phase dual-ring NEMA、movement conflict、phase compatibility、phase sequence、minimum green、maximum green、green duration、PARAMICS microsimulationを扱う。根拠は§24.3、§24.7、§24.11である。
+
+**TVT-MP。** Visit順位、inlinkの物理順、clearance、node passage、downstream receiving capacity、actual executionを扱う。内部物理の有無ではなく、下流容量とactual実行を含むかどうかが比較の差になる。
+
+**横断判断。** 3系列はいずれも、何らかの交差点内部の実行可能性を持つ。「物理がない」ことをTVT-MPの差別化にしない。PEXICのNEMAとSchepperle・BöhmのIE・LE・CAEは、どちらも内部物理であるが、制御対象がsignal planとslot reservationで違う。
+
+### 25.8 Network integration
+
+比較する項目は、multiple intersections、flow connection、multiple OD、turning movement、route choice、downstream blocking、spillback、controller coordination、network feedback、actual passageである。交差点内のturningと、network上のroute choiceを同一視しない。
+
+**Lin・Jabari。** 4交差点arterialをmax-weight controlで評価する。Controller間通信がある。NetworkはMediumである。Spillbackがallocation可能性を直接変える処理、route choice、詳細OD、network feedbackは未確認である。ArterialがあることだけでY2=2にしない。根拠は§21.8、§10.2である。
+
+**Schepperle・Böhm。** Single-intersection内部の物理は具体的である。Different intersections間のcooperationは、SB-P3が研究対象外とする。Spillback、downstream blocking、multiple OD、route choiceは、入手済み原文に対応または検証の記載がない。NetworkはLowである。根拠は§23.7、§23.12、§23.15、§23.16である。
+
+**PEXIC。** Isolated intersectionである。Spillbackとgridlockは、著者の危険指摘のみである。Network-level controlはfuture workである。NetworkはLowである。根拠は§24.10、§24.11である。
+
+**TVT-MP。** Multiple Node、OD、右左折、downstream receiving capacity、spillbackを扱う設計である。Network統合は、全体効率で3系列を上回ることの証明ではない。Signalized benchmarkに対して全体効率で劣る可能性は、今後の比較上の注意として残す。
+
+**横断判断。** Network軸では、Lin・JabariだけがMediumである。Schepperle・BöhmとPEXICはLowである。内部物理が具体的でも、network Lowは維持する。TVT-MPの差別化候補は、network統合の組合せに残る。ただし最終独自性としては確定しない。
+
+### 25.9 Predictionとactual
+
+予測を使うことと、予測とactualを体系的に照合することは別である。
+
+**Lin・Jabari。** Predicted discharge time差を使う。Actual resultとの体系的照合、prediction error時のsettlementは未確認である。根拠は§21.2、§21.13、LJ-A02である。
+
+**Schepperle・Böhm。** Slotとreservationを使う。Failure、cancel、reauctionはある。Predicted slotとactual passageの体系的監査は、入手済み原文に記載がない。根拠は§23.7、§23.13、§23.19である。
+
+**PEXIC。** Predicted arrivalを検出後に固定する。Predicted-vs-actual auditは未確認である。根拠は§24.11である。
+
+**TVT-MP。** Baseline prediction、Candidate prediction、actual passage observationを分離する。Buyer、seller、nonparticipant別のactual結果を記録する。Actual監査がformalなex-post IRやstrategy-proofnessを保証するとは書かない。
+
+**横断判断。** 3系列はいずれも予測または予約を使う。Predictionの使用自体はTVT-MPの独自性ではない。体系的なprediction-vs-actual監査は、3系列では未確認である。この差は差別化候補に残すが、監査の実施を誘因保証やIR保証と読まない。
+
+### 25.10 構造的前提と主要結論の依存関係
+
+本小節は、横断比較用に各系列5件以内の前提を整理する。第三段階の正式評価ではない。Low、Medium、Highの正式閾値は決めない。重要度は候補ラベルである。原文で確認できない前提を推測で確定しない。
+
+Lin・JabariのLJ-A11、LJ-A12、LJ-A13は、原論文の確認済み結論そのものの前提ではない。Vehicle-level IR、一般的strategy-proofness、交通上の非参加者保護へ拡張して読む場合の条件付き解釈前提である。これらを原論文の明示的前提へ昇格させない。
+
+#### Lin・Jabari
+
+| 前提 | 種類 | 依存する主要結論 | 崩れた場合 | 技術進歩で解消するか | 暫定重要度 | 根拠 | 未確認 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Group-level TU | Mechanism definition | Group-level rationality、budget balance | Vehicle単位の保証へは自動では移らない | 解消しない。制度の単位である | Medium候補 | §21.3、LJ-A04 | Vehicle-level IR |
+| Natural compromise | Mechanism design choice | 総side payment `α` | 別のTU解なら支払水準が変わる | 解消しない。制度選択である | Medium候補 | §21.3、LJ-A05 | 他のTU解との比較 |
+| 予測gain・loss比例配分 | Mechanism design choice | 個別支払・受取、budget balance | 全額補償や別配分規則とは一致しない | 解消しない。配分規則である | Medium候補 | §21.3、LJ-A06 | 個別損失との差の分布 |
+| VOT=0による非参加表現 | Mechanism definition | Payment不参加 | Traffic position保護にはならない | 解消しない。参加の定義である | Payment不参加としてはLow。保護一般化は条件付き | §21.6、LJ-A07 | Actual delay、順位保護 |
+| Predicted discharge timeへの依存 | Calculation requirement | Group分類、支払、補償 | 予測誤差時のsettlementが未確認 | 予測計算はPartly resolvable | Medium候補 | §21.2、LJ-A02 | Prediction-vs-actual |
+
+#### Schepperle・Böhm
+
+| 前提 | 種類 | 依存する主要結論 | 崩れた場合 | 技術進歩で解消するか | 暫定重要度 | 根拠 | 未確認 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Moneyの同一marginal utility | 評価の読みの前提 | Overall satisfaction、補償の公平性 | 同額支払の負担が所得で違う | 解消しない。所得の扱いである | High候補 | §23.5、§23.17 | SB-P1の該当文の頁 |
+| 十分なtravel budget | Simulation仮定。Concurrent auctionの初期額は未固定 | 報告された効果量、低budgetの公平性 | 支払不能時の効果量は再現しない | 解消しない。予算制約である | High候補 | §23.7、§23.11、§23.15 | 不足時規則、SB-P3の初期額 |
+| Non-IC mechanismでのtruthful valuation | TSEとsubsidyはsimulation仮定。Basic ITSAはformal | TSEとsubsidyの効果量 | 虚偽申告下の性能は別問題 | 解消しない。誘因の性質である | 一般化はHigh候補 | §23.5、§23.10、§23.17 | 戦略的申告下の数値 |
+| Initial entitlementの正当性 | 条件付き解釈前提 | TSEのfairness一般化 | 初期slotが不公正なら任意交換はそれを所与にする | 解消しない。権利の出どころである | High候補 | §23.3、§23.6、§23.17 | 初期配分の公平性証明 |
+| Single-intersection applicability | 検証範囲 | 待ち時間、concurrency、実行可能性の報告 | Networkでは予約が実行不能になり得る | 通信高速化では解消しない | Network一般化はHigh候補 | §23.12、§23.16、§23.17 | Spillback下の実行可能性 |
+
+#### PEXIC
+
+| 前提 | 種類 | 依存する主要結論 | 崩れた場合 | 技術進歩で解消するか | 暫定重要度 | 根拠 | 未確認 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Quasilinear utility | Model前提 | Pareto、envy、price transfer | Delayと金銭の線形分離が崩れる | 解消しない。選好の形である | High候補 | §24.5、§24.13 | 非線形効用での再証明 |
+| Complete informationとcorrect VDS | 基本modelの入力仮定 | Phase allocation、pricing、cost削減 | 誤申告下の配分は別問題 | 解消しない。私的情報である | High候補 | §24.6、§24.13 | BIC比較の全parameter |
+| Full participation | 基本modelの仮定 | Price合計0、envy、simulation | 不参加混在では結果が維持されない | 解消しない。参加制度である | High候補 | §24.6、§24.13 | 混在simulation |
+| Predicted arrivalの固定 | Simulationおよび制御前提 | Delay予測、phase、price、dynamic envy | 実到着がずれると計画と実行がずれる | センサー更新だけでは固定設計は消えない | High候補 | §24.11、§24.13 | Prediction-vs-actual |
+| Isolated intersection | 検証範囲 | Cost、delay、envyの報告 | 近接交差点では追加delayが下流を塞ぎ得る | 通信高速化では解消しない | Network一般化はHigh候補 | §24.10、§24.11 | Network実験 |
+
+**横断判断。** 3系列に共通しやすいのは、linearまたはquasilinearな時間価値、予測の使用、単独交差点中心の検証である。共通前提は、個別系列の主要な減点項目にしない。重視するのは、系列固有で主要結論へ不可欠な前提である。Lin・Jabariはgroup-level TUと予測比例配分、Schepperle・Böhmは非IC下のtruthful仮定と初期entitlement、PEXICはcomplete informationとfull participationが、相対的に固有である。正式な依存性ラベルは第三段階まで付けない。
+
+### 25.11 TVT-MPとの共通点、差別化候補、弱点
+
+**単独の独自性にしないもの。** 個別VOT。Valuation-aware allocation。金銭移転。Compensation。Budget balance。Physical feasibility。Fairnessの制度化。Predictionの使用。Nonpartyへの何らかの保護。これらは3系列の少なくとも一つが既に持つ。
+
+**有力な差別化候補。** 単独要素ではなく、次の組合せとして使う。最終的独自性としては確定しない。
+
+- Baseline順位からのmulti-party Candidate
+- Seller別必要補償
+- Seller必要補償総額のbuyer側配分
+- 順位sellerとactual payeeの分離
+- Participation状態とVOTの分離
+- Nonparticipating Vehicleの実交通への混在
+- Nonparticipating Visitの直接的順位保護
+- Predictionとactual passageの分離
+- Actual外部効果の記録
+- Multiple Node、OD、右左折、下流容量、spillbackへの統合
+
+**相手系列がTVT-MPより強い軸。**
+
+- **Lin・Jabari。** Controller compatibility。4交差点arterial。限定misreporting simulation。
+- **Schepperle・Böhm。** Basic ITSAの静的truthfulness。TSEのbilateral exchange手順。Intersection-internal concurrency（IE、LE、CAE）。
+- **PEXIC。** Formal economic framework。Pareto。Envy。Complete NEMA。
+
+**TVT-MP側の弱点。** 隠さない。
+
+- Strategy-proofness未証明
+- Formal Pareto theorem未確定
+- 全取引のex-post IR未確定
+- Moneyのutility解釈
+- VOT申告の戦略性
+- Prediction誤差
+- Network実装の複雑性
+- Signalized benchmarkに全体効率で劣る可能性
+
+**横断判断。** 3系列との差は、取引があるかないか、物理があるかないか、補償があるかないかには置かない。置く場所は、上の組合せである。相手が強い軸は残す。TVT-MPが3系列を全面的に上回るとは書かない。
+
+### 25.12 第一段階採点と概念ラベルの横断整合
+
+本小節は、既存コードブック§4、§6.3〜§6.6を再適用した採点判断である。コードブック定義は変更しない。研究品質の順位としては採点しない。
+
+#### 維持する他系列
+
+- **Lin・Jabari。** X合計10、Y合計6、制度High・network Mediumを維持する。第二段階詳細（§21）は、この採点を動かす新事実を今回の横断整合では追加していない。
+- **PEXIC。** §24.17の再採点を変更しない。X合計11、Y合計3、制度High・network Lowを維持する。
+
+#### Schepperle・Böhmの最新採点
+
+- 旧値：X=2, 2, 1, 1, 1, 1、X合計8。Y=2, 1, 0, 0, 0, 0、Y合計3。概念位置は制度Medium-High・network Low。
+- 新値：X=2, 2, 1, 2, 1, 2、X合計10。Yは維持。Network Lowは維持。
+- 変更項目：X4を1から2、X6を1から2。
+- 維持項目：X1=2、X2=2、X3=1、X5=1、Yの全項目。
+
+#### X3を1のまま維持する理由
+
+コードブック§6.3の2は、残高が更新され、利用者間移転またはsystem内循環がある、という位置である。1は、支払は発生するが残高の循環更新がない、という位置である。
+
+TSEでは、Vehicle間paymentは確認済みである（§23.5）。しかし、残高更新式、繰越し、循環帳簿の詳細は未固定である。Paymentの存在だけでX3=2としない。ITSAの支払はintersection agentへのauction revenueであり、循環帳簿の根拠にしない（§23.9）。Concurrent auctionの会計は未固定であり、TSEから推測しない（§23.13）。
+
+反対方向の根拠は、TSEのVehicle間移転と著者のbudget-balance判定、およびutility記述上のbudget増減である。これを採用しない理由は、更新式・繰越し・循環が未固定であり、コードブックがpaymentの存在と残高更新を区別しているからである。
+
+#### X4を1から2へ変更する理由
+
+コードブック§6.4の2は、特定の不利益主体へ、支払・credit・karma等が直接移転する、という位置である。個別損失の全額補償は必須条件ではない。1は、支払先がoperator、system全体、または平均的再配分にとどまる、という位置である。
+
+TSEでは、早いslotを譲る特定の不利益Vehicleへ直接paymentが移転する（§23.5）。これはX4=2の定義に該当する。支払式が未固定であることと、特定の不利益主体への直接移転が確認済みであることは分離する。
+
+この性質はTSE固有である。ITSA全体へ一般化しない。Basic ITSAの支払先はintersection agentである（§23.9）。Subsidyはseller補償ではない（§23.10）。
+
+反対方向の根拠は二つある。第一に、§4は一部方式の性質を系列共通と断定しない。第二に、支払式と全額補償は未固定である。第一を採用しない理由は後述する系列単位の既存運用である。第二を採用しない理由は、全額補償がX4=2の必須条件ではないからである。
+
+旧根拠の「直接移転は限定的」「補償の支払先未確認」（§8.2）は、§23.5のあとでは維持できない。
+
+#### X5を1のまま維持する理由
+
+Basic ITSAの静的second-price truthfulnessは確認済みである（§23.9）。TSEとITSA with subsidiesは非ICである（§23.5、§23.10）。Concurrent auctionのbidding strategyは研究対象外である（§23.13）。系列全体のstrategy-proofnessとはしない。X5=2へ上げない。
+
+#### X6を1から2へ変更する理由
+
+コードブック§6.6の2は、fairness、starvation protection、budget balance、長期再配分、参加条件、非参加者保護の少なくとも重要な一部が、配分規則または残高規則として制度化されている、という位置である。TVT-MP型の非参加Visit保護は必須条件ではない。1は、公平性または参加を評価指標・議論として扱うが、制度ルールとしては限定的、という位置である。
+
+TSEでは、voluntary exchange、candidateの拒否権、same-lane slot-order protectionが制度ルールとして確認されている（§23.4、§23.6）。参加条件と限定的な非当事者保護は、X6の下位概念の重要な一部である。議論や事後指標だけではない。
+
+限界は残す。Initial allocationのfairnessは著者自身が限定している（§23.6）。ITSAはstarvation回避を保証せず、低valuation負担が悪化し得る（§23.9、§23.11）。Network外部効果は扱わない（§23.16）。TSRからのstarvation継承は著者の主張であり、formal式は未固定である（§23.3、§23.5）。これらはX6=2のあとも限界として書く。TVT-MP型の非参加Visit保護がないことだけを理由に、X6=2を否定しない。
+
+反対方向の根拠は、保護範囲がsame-laneの予約slot順に限られること、ITSAのfairness限界、初期配分のfairness未保証、系列内の一部方式に限られることである。これを採用してX6=1に留める理由にはしない。X6=2は「重要な一部」の制度化で足り、TVT-MP型保護を要求しないからである。限界は採点を1へ戻す理由ではなく、X6=2の説明に併記する限界である。
+
+#### 系列単位採点と§4の整合
+
+§4は研究系列単位の採点を原則とする。一部方式の性質を系列共通特性として断定しない。根拠欄では、一部方式と系列共通を区別する。
+
+一方、X5=1は、Basic ITSAだけの静的truthfulnessを系列採点へ反映した既存運用である（§8.2、§10.1）。0は「戦略行動を制度として扱わない」であり、一部方式にtruthfulnessがある系列には過少だった。2は系列全体のstrategy-proofnessを意味するため上げなかった。
+
+同じ考え方により、TSEで確認された重要な制度特性をX4とX6へ反映する。TSEは、TVT-MPとの直接比較の中核mechanismである（§23.2、§23.18）。X4=2とX6=2は、TSEがコードブックの2の文言を満たすことを系列採点へ載せた結果である。TSE以外の全mechanismにも同じ性質があるとは書かない。ITSAのoperator受取、subsidyの非補償、ITSAのstarvation非保証は、限界として残す。
+
+§4の「断定しない」は、根拠欄でTSE固有と書くことによって守る。系列点数を、一部方式の確認済み特性を無視して旧値のまま置くことまでは、X5の既存運用と揃わない。
+
+#### 採点変更履歴
+
+| 項目 | 旧値 | 新値 | コードブック | 原文根拠 | 変更または維持の理由 |
+| --- | --- | --- | --- | --- | --- |
+| X3 | 1 | 1 | §6.3 | §23.5、§23.9 | Vehicle間paymentはあるが、残高更新・繰越し・循環は未固定 |
+| X4 | 1 | 2 | §6.4 | §23.5 | 早いslotを譲る特定Vehicleへの直接移転。全額補償は不要 |
+| X5 | 1 | 1 | §6.5 | §23.9、§23.5、§23.10 | Basic ITSAの静的truthfulness。系列全体のSPではない |
+| X6 | 1 | 2 | §6.6 | §23.4、§23.6 | 任意参加、拒否権、slot-order保護が制度ルール。TVT-MP型保護は不要 |
+| X1、X2 | 2、2 | 2、2 | §6.1、§6.2 | §23 | 変更理由なし |
+| Y | 2,1,0,0,0,0 | 同じ | §7 | §23.16 | Network Low維持 |
+
+X合計への影響は8から10である。Y合計3は変わらない。
+
+#### 概念ラベル
+
+既存基準は§12である。新しい閾値は作らない。
+
+- §12.1：X合計9から12はHighの点数帯。7から8はMedium-High。
+- §12.3：制度Highの追加実質条件は、点数9以上に加え、X3=2かつX4=2、またはX5=2かつX3=2。
+- §12.2：Y合計0から3はnetwork Low。
+
+Schepperle・Böhmの新値はX合計10、X3=1、X4=2、X5=1、Y合計3である。点数帯だけを見るとHighに入る。追加実質条件は、X3=1のためどちらの枝も満たさない。既存9系列には、「X合計9以上かつ追加実質条件未充足」という組合せがない。点数帯だけでHighとすると§12.3を無視する。Medium-Highへ戻すと、X合計10を7から8の帯へ入れることになり、§12.1と矛盾する。
+
+したがって、概念ラベルは推測で変更しない。**確認未了**とする。Network LowはY合計3により維持する。旧ラベルの制度Medium-Highは、X合計8時点の歴史的記録である。
+
+**TVT-MPとの比較説明への影響。** 直接競合であることは変わらない。変わるのは、TSEの直接補償を「限定的」「支払先未確認」と説明しないこと、参加条件とslot-order保護を「議論のみ」と説明しないことである。X3=1とX5=1は維持する。Network Lowも維持する。差別化は、なおmulti-party、seller別補償、nonparticipation、actual監査、network統合の組合せに置く。
+
+### 25.13 残る第二段階候補へ適用する比較様式
+
+残る第二段階候補へは、次の12項目を同じ順で適用する。新しい論文の事実を推測で埋めない。比較用語を統一しても、制度構造そのものを同一化しない。系列内に複数mechanismがある場合は、mechanism単位の違いを残す。
+
+各項目で区別する欄は次である。原文事実。Formal property。Simulation result。著者の主張。Future work。こちらの評価。未確認事項。
+
+1. **制度・取引の単位。** Initial allocationか、post-allocation exchangeか、signal planか、group strategy比較か。
+2. **当事者対応。** 探索集合と成立単位を分ける。Buyer、seller、payer、payee、winner、brokerを原論文用語と比較用語で分ける。
+3. **Payment・compensation。** 誰が払い、誰が受け取るか。Operator revenueか。Budget balanceか。個別必要補償か。
+4. **Formal economic properties。** IR、Pareto、envy、fairnessを別名で記録する。
+5. **Incentive compatibility。** Strategy-proof、DSIC、BIC、静的truthfulness、非IC、仮定、対象外を分ける。
+6. **Participation・nonparticipation。** Full participation、voluntary exchange、payment不参加、nonparty保護、nonparticipant保護を分ける。
+7. **Physical feasibility。** 交差点内部の実行可能性。Networkとは分ける。
+8. **Network integration。** 複数交差点、OD、route choice、spillback、coordination、feedback。
+9. **Predictionとactual。** 予測の使用と、prediction-vs-actual監査を分ける。
+10. **構造的前提。** 5件以内。明示的前提と条件付き解釈前提を分ける。
+11. **TVT-MPとの共通点・差別化。** 単独独自性にしないものと、組合せの差別化候補、相手が強い軸、TVT-MPの弱点。
+12. **採点と概念位置。** 既存コードブックを再適用する。変更時は旧値、新値、根拠、反対根拠、概念ラベルを残す。概念ラベルが既存基準で確定できない場合は確認未了とする。
+
+この様式は、§20の5台帳を置き換えない。5台帳で集めた事実を、横断比較できる粒度へ揃えるための比較欄である。
+
+### 25.14 未確認事項、理由、追加確認の優先度
+
+追加資料の取得は今回行わない。未確認理由は、資料未入手、本文の該当箇所を未取得、原文の該当式未固定、頁・表対応未固定、差分未固定、入手済み原文に記載なし、記載が曖昧、検証が不十分、研究対象外、future work、著者による危険の指摘のみ、を区別する。
+
+優先度は、今回の横断判断または採点を動かし得るものを高くする。第三段階の正式評価に必要な頁固定は、その次とする。
+
+#### Lin・Jabari
+
+| 未確認 | 理由 | 確認済み範囲 | 影響する比較 | 採点影響 | 追加資料 | 優先度 | 参照 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vehicle-level IR | 本文の該当箇所を未取得。原論文はgroup-levelまで | Group-level TU rationality | §25.4のIR比較 | 現時点ではX採点を動かさない | 既存全文の再照合で足りる可能性 | 高 | §21.4、§21.13 |
+| Prediction-vs-actual | 入手済み原文に記載なし、または検証が不十分 | 予測discharge time差の使用 | §25.9 | Y採点への直接影響は限定的 | 既存全文の再照合 | 高 | §21.13 |
+| Nonparticipantのactual delay | 検証が不十分 | VOT=0、Group C、payment不参加 | §25.6 | X6維持の根拠確認 | 既存全文の再照合 | 高 | §21.6、§21.13 |
+| Spillback | 入手済み原文に記載なし | Arterial評価、Y2=1 | §25.8 | Y2を2へ上げる根拠には現状不足 | 既存全文の再照合 | 中 | §21.8、§21.13 |
+| Route choice | 入手済み原文に記載なし | Left-turnは交差点内movement | §25.8 | Y4=0維持 | 既存全文の再照合 | 中 | §21.13 |
+| Collusion | 検証が不十分 | Single-agent misreport simulation | §25.5 | X5=1維持 | 既存全文の再照合 | 中 | §21.5、§21.13 |
+
+#### Schepperle・Böhm
+
+| 未確認 | 理由 | 確認済み範囲 | 影響する比較 | 採点影響 | 追加資料 | 優先度 | 参照 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SB-P4全文 | 資料未入手 | 書誌とpublisher preview | 系列総括、legacy Vehicle | 現時点のX4・X6変更はSB-P2等で足りる | 必要 | 中 | §23.1、§23.19 |
+| TSE payment式 | 原文の該当式未固定 | Vehicle間移転の向き | §25.3 | X4=2は向きで足りる。金額恒等式は別 | 既存全文の頁固定 | 高 | §23.5 |
+| TSE budget更新式 | 原文の該当式未固定 | 仲介は支払主体でない。著者はbudget-balanced | §25.3、X3 | 更新式が確認できればX3再判定の材料 | 既存全文の頁固定 | 高 | §23.5、§25.12 |
+| TSE formal IR theorem | 本文の該当定理未取得 | Voluntary acceptance | §25.4 | X4・X6には直接使わない | 既存全文の頁固定 | 中 | §23.5 |
+| ITSA subsidy会計 | 原文の該当式未固定。敗退側は記載が曖昧 | 上乗せの主体関係 | §25.3 | X4をITSAへ一般化しない判断は維持 | 既存全文の頁固定 | 中 | §23.10 |
+| Concurrent auctionの一部会計 | 本文の該当箇所を未取得 | Second-priceという規則名 | §25.3 | TSE会計から推測しない | 既存全文の頁固定 | 中 | §23.13 |
+| Network integration | 入手済み原文に記載なし。交差点間cooperationは研究対象外 | Single intersection | §25.8 | Y合計3、network Low維持 | 現行資料では不足。新事実が出た場合のみ | 中 | §23.16、§23.19 |
+| Prediction-vs-actual | 入手済み原文に記載なし | Slot、reservation、failure | §25.9 | 採点への直接影響は限定的 | 既存全文の再照合 | 中 | §23.7、§23.19 |
+
+#### PEXIC
+
+| 未確認 | 理由 | 確認済み範囲 | 影響する比較 | 採点影響 | 追加資料 | 優先度 | 参照 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Formal IR theorem | 本文の該当定理未取得 | Pareto optimality、budget balance | §25.4 | §24.17採点は維持 | 既存全文の頁固定 | 高 | §24.5、§24.15 |
+| Journalと博士論文の完全差分 | 差分未固定 | Chapter 4が同じ制度を収録し拡張 | 用語と実行単位 | 採点への直接影響は限定的 | 既存全文の差分表 | 中 | §24.1、§24.15 |
+| BIC比較の全parameter | 本文の該当箇所を未取得 | 平均差は一般に0.01ドル未満 | §25.5 | X5=1維持 | 既存全文の頁固定 | 中 | §24.6 |
+| Nonparticipant混在 | 基本modelがfull participation。混在実験の記載を確認できない | Full participation | §25.6 | 現時点の採点維持 | 既存全文の再照合 | 高 | §24.6、§24.15 |
+| Prediction-vs-actual | 検証が不十分 | 検出後のpredicted arrival固定 | §25.9 | 採点への直接影響は限定的 | 既存全文の再照合 | 中 | §24.11 |
+| Network-level control | Future work。Spillbackは著者の危険指摘のみ | Isolated intersection | §25.8 | Network Low維持 | Future workであり現行資料では実施結果なし | 中 | §24.10、§24.11 |
+
+**採点への含意。** 今回動かしたのはSchepperle・BöhmのX4とX6だけである。X3を再判定する第一候補は、TSEのbudget更新式の固定である。Lin・JabariとPEXICの採点は、上の残件が未確認でも維持する。未確認を理由に点数を下げない。
+
+### 25.15 三段階調査計画への接続と再開情報
+
+今回の横断整合のあと、直ちに第三段階へ進まない。3系列だけで最終ポジショニングを確定しない。
+
+次の順序を守る。
+
+1. 当初の三段階調査計画を正本文書で再確認する。
+2. 第一段階で想定した調査母集団を確認する。
+3. 実際に第一段階で調査済みの範囲を確認する。
+4. 第二段階へ送る予定だった候補群を確認する。
+5. 実際に第二段階へ送った候補群を確認する。
+6. 3系列以外の第二段階対象を特定する。
+7. 残る第二段階候補の詳細調査を完了する。
+8. 第二段階候補群全体を同じ評価軸で比較する。
+9. その結果から第三段階対象を選ぶ。
+
+**件数の扱い。** 利用者の記憶に基づく暫定値として、第一段階30〜50、第二段階10程度、第三段階1〜3、という数字がある。正本確認前に、これを確定件数としない。論文単位か研究系列単位かも未確認である。固定件数、目安、上限、例示のどれかも未確認である。
+
+正本上、現時点で確認できる関連記述は次に限る。これらも、上記暫定件数の確定ではない。
+
+- FRAMEWORK起草時の§3には、次段階文献数をおおむね8件から12件程度とする想定がある。歴史的な暫定案であり、固定数ではない。
+- FRAMEWORK §4には、第三段階で重点競合を2件から3件程度へ絞る理由の記述がある。これも起草時の説明であり、今回確定した対象数ではない。
+- 第一段階で実際に採点したのは、主要7系列と境界2系列の計9系列である（§3、§11）。
+- 第二段階で詳細調査済みなのは、本節対象の3系列である（§21、§23、§24）。
+- §13は第二段階候補を役割別に分類するが、残る全候補の確定一覧ではない。
+
+**再開情報。** 文献調査の最新詳細正本は本§25である。3系列の制度詳細は§21、§23、§24を優先する。採点の最新表は§11、Schepperle・Böhmの変更理由は§25.12である。FRAMEWORKの要約は新設§5Fである。進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` §15である。`ORDER_EXCHANGE_PROGRESS_4.md` §22は歴史的記録であり、今回編集していない。
+
+次の直接作業は、当初の三段階計画と候補移送実績の正本確認である。残る第二段階候補の特定は、その確認の後である。第三段階へは進まない。
+
+文献調査の再開地点と、TVT-MP実装作業の再開地点は別のままである。本節の作成では、BATCH、TVT-MP実装、研究スクリプト、実験出力を変更していない。Git操作は行っていない。

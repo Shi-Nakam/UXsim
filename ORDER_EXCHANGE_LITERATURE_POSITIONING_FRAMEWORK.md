@@ -964,6 +964,8 @@ Lin・Jabariにも存在するため、TVT-MPの単独独自貢献としない�
 
 > 2026-11-27更新：本§5Dは、2026-11-02時点の初回適用結果である。追加原文による最新詳細は、詳細正本 `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` の§23である。TSE、ITSA、Concurrent auctionの最新評価は、新設§5Eを優先する。§5D本文は当時の記録として維持する。PEXICの詳細は、同じ§5Eで別項目として要約する。直前の「次の文献対象はPEXIC系列」は、2026-11-02時点の次作業である。
 
+> 2026-12-25更新：本§5Dの「第一段階採点は変更しない」「X=8」「制度Medium-High」は、2026-11-02時点の記録である。最新採点は§5F.4および文献詳細メモ§25.12である。最新値はX合計10、Y合計3である。概念ラベルは確認未了である。本§5D本文は削除しない。
+
 ## 5E. Schepperle・Böhm系列の追加原文更新とPEXIC系列の第二段階適用結果（2026-11-27）
 
 本節は、詳細正本§23と§24の要約である。制度手順、式、実験条件の全件、数値の全件、未確認事項の全件台帳は転載しない。
@@ -1006,6 +1008,8 @@ FRAMEWORKに残す代表数値は次だけである。他の詳細数値は§23�
 - Free Choice：weighted waiting timeのTSR比最大削減38.1%
 
 **6. 最新ポジショニング。** 強い直接競合である。取引構造は近い。Intersection-internal physicsは具体的である。Network integrationはLowである。Nonparty protectionは部分的に近いが、TVT-MPと同一ではない。差別化は物理の有無に置かない。Network統合、multi-party補償、nonparticipation、actual監査に置く。
+
+> 2026-12-25更新：本§5E.2は2026-11-27時点の要約である。制度事実の要約としては維持する。採点の最新値は§5F.4である。Schepperle・BöhmのX合計は10、概念ラベルは確認未了である。
 
 2009年overview chapter全文だけは、資料未入手である。
 
@@ -1057,6 +1061,8 @@ TVT-MPの差別化候補は、multi-party順位取引、seller別補償、nonpar
 
 ### 5E.7 第三段階へ送る構造的前提
 
+> 2026-12-25更新：本小節見出しの「第三段階へ送る構造的前提」は、2026-11-27時点の歴史的表現である。当時は、3系列の詳細調査後に第三段階へ進む前提材料として整理した。3系列が第三段階対象として確定したわけではない。最新の横断比較用前提は§5F.5および文献詳細メモ§25.10である。本小節本文は当時の記録として維持する。
+
 詳細正本の全前提は転載しない。差別化力の高いものを、系列別に5件以内で残す。重要度は候補ラベルのままである。正式なLow、Medium、Highの閾値は確定しない。
 
 Schepperle・Böhm系列は次である。
@@ -1097,6 +1103,83 @@ PEXIC系列は次である。
 - Network controlは、検証がなく、future workである。
 
 次の直接作業は、本FRAMEWORKへの要約反映の後、`ORDER_EXCHANGE_PROGRESS_4.md` へ今回の文献調査進捗を記録することである。その後、直接競合3系列の横断整合へ進む。Schepperle・Böhm系列の採点再確認の要否は、その横断整合で判断する。PEXICの採点再確認は§24.17で完了済みである。実装・実証正本は変更しない。
+
+> 2026-12-25更新：直前の「次の直接作業」は2026-11-27時点の記録である。横断整合は実施済みであり、要約は新設§5F、詳細正本は文献詳細メモ§25である。§5E本文は当時の記録として維持する。
+
+## 5F. 第二段階詳細調査済み3系列の横断整合（2026-12-25）
+
+本節は、詳細正本 `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25の要約である。12項目の全文、未確認事項の全件台帳、採点変更の反対根拠の全文は転載しない。§6以降の番号は変更しない。
+
+### 5F.1 位置づけ
+
+今回の作業は、第二段階途中の中間校正である。対象は、詳細調査済みのLin・Jabari、Schepperle・Böhm、PEXICの3系列である。目的は、比較用語、評価粒度、横断比較軸、第一段階採点の整合、残る第二段階候補へ適用する比較様式を揃えることである。
+
+3系列を第三段階の最重要競合として確定しない。第三段階へ移行しない。第三段階の正式閾値、対象数、対象系列も確定しない。
+
+### 5F.2 横断比較から得た主要結論
+
+比較用語を揃えても、制度構造は同一化しない。
+
+- Lin・Jabariの単位は、旧strategyと新strategyの比較、およびGroup A・BのTU gameである。複数payer・payeeがあり得る。Group-level playerと個別Vehicleは別である。
+- Schepperle・Böhmでは、TSRとITSAはinitial allocation、TSEはpost-allocationのbilateral exchange、Free Choice・ClockedはConcurrent auctionである。TSEの複数candidateは相手探索集合であり、成立交換は1対1である。Auction winnerとsellerを同一視しない。
+- PEXICの単位はsignal phase allocation、Vehicle別delay、Vehicle別price vectorである。Buyer・sellerのbilateral exchangeではない。
+- TVT-MPの単位は、baseline順位からのmulti-party Candidateである。Buyerと複数sellerが入り得る。順位sellerとactual payeeは分離し得る。
+
+複数candidateが存在することと、複数sellerが一つの成立取引へ含まれることは別である。Payment、compensation、auction revenue、envy用の負のprice、seller別必要補償を、一つの「補償」と呼ばない。Budget balanceとIRを混同しない。金銭移転の存在だけをTVT-MPの独自性にしない。
+
+Formal propertyとsimulation resultも分ける。Lin・Jabariのgroup-level TU rationalityをVehicle-level IRへ拡張しない。TSEのvoluntary exchangeをformal IR theoremと呼ばない。Basic ITSAのtruthfulnessをfairnessと混同しない。PEXICのPareto optimalityをbaselineからの全員改善と呼ばない。Envy minimizationをincome equityと呼ばない。
+
+### 5F.3 TVT-MPの差別化候補と相手系列が強い軸
+
+単独の独自性にしないものは、個別VOT、valuation-aware allocation、金銭移転、compensation、budget balance、physical feasibility、fairnessの制度化、predictionの使用、nonpartyへの何らかの保護である。
+
+有力な差別化候補は、単独要素ではなく組合せである。Baseline順位からのmulti-party Candidate。Seller別必要補償。Seller必要補償総額のbuyer側配分。順位sellerとactual payeeの分離。Participation状態とVOTの分離。Nonparticipating Vehicleの実交通への混在。Nonparticipating Visitの直接的順位保護。Predictionとactual passageの分離。Actual外部効果の記録。Multiple Node、OD、右左折、下流容量、spillbackへの統合。これらを最終的独自性としては確定しない。
+
+相手系列が強い軸は次である。Lin・Jabariはcontroller compatibility、arterial、限定misreporting simulation。Schepperle・BöhmはBasic ITSAの静的truthfulness、TSEのbilateral exchange、intersection-internal concurrency。PEXICはformal economic framework、Pareto、envy、complete NEMA。
+
+TVT-MP側の弱点も残す。Strategy-proofness未証明。Formal Pareto theorem未確定。全取引のex-post IR未確定。Moneyのutility解釈。VOT申告の戦略性。Prediction誤差。Network実装の複雑性。Signalized benchmarkに全体効率で劣る可能性。
+
+### 5F.4 Schepperle・Böhmの採点修正と3系列の最新概念位置
+
+コードブック定義は変更していない。詳細は文献詳細メモ§25.12である。
+
+Schepperle・Böhmの旧値はX=2,2,1,1,1,1、X合計8、制度Medium-High・network Lowである。新値はX=2,2,1,2,1,2、X合計10、Y合計3、network Lowである。X3=1とX5=1は維持する。X4は1から2、X6は1から2である。X4=2の根拠は、TSEで早いslotを譲る特定Vehicleへ直接paymentが移転することである。全額補償は必須ではない。X6=2の根拠は、voluntary exchange、拒否権、same-lane slot-order protectionが制度ルールであることである。TVT-MP型の非参加Visit保護は必須ではない。X3=1の維持理由は、残高更新式、繰越し、循環帳簿が未固定であることである。TSE固有の性質をITSA全体へ一般化しない。
+
+概念ラベルは確認未了である。X合計10は既存の点数帯ではHighに入る。一方、制度Highの追加実質条件はX3=1のため未充足である。新しい閾値は作らない。旧ラベルMedium-Highは歴史的記録である。
+
+Lin・JabariはX合計10、Y合計6、制度High・network Mediumを維持する。PEXICはX合計11、Y合計3、制度High・network Lowを維持する。§24.17の再採点は変更しない。合計点を研究品質の順位として読まない。
+
+### 5F.5 構造的前提の主要比較
+
+正式なLow、Medium、Highの閾値は決めない。横断比較用の主要前提は次である。
+
+- Lin・Jabari：Group-level TU。Natural compromise。予測gain・loss比例配分。VOT=0による非参加表現。Predicted discharge timeへの依存。LJ-A11からLJ-A13は、強い結論へ拡張して読む場合の条件付き解釈前提であり、原論文の明示的前提へ昇格させない。
+- Schepperle・Böhm：Moneyの同一marginal utility。十分なtravel budget。Non-IC mechanismでのtruthful valuation。Initial entitlementの正当性。Single-intersection applicability。
+- PEXIC：Quasilinear utility。Complete informationとcorrect VDS。Full participation。Predicted arrivalの固定。Isolated intersection。
+
+共通しやすい前提は、個別系列の主要な減点項目にしない。系列固有で主要結論へ不可欠な前提を相対的に重視する。
+
+### 5F.6 未確認事項
+
+主要残件だけを残す。全件と理由は文献詳細メモ§25.14である。追加資料の取得は今回行っていない。
+
+- Lin・Jabari：Vehicle-level IR。Prediction-vs-actual。Nonparticipantのactual delay。Spillback。Route choice。Collusion。
+- Schepperle・Böhm：SB-P4全文未入手。TSE payment式。TSE budget更新式。TSE formal IR theorem。ITSA subsidy会計。Concurrent auctionの一部会計。Network integration。Prediction-vs-actual。
+- PEXIC：Formal IR theorem。Journalと博士論文の完全差分。BIC比較の全parameter。Nonparticipant混在。Prediction-vs-actual。Network-level control。
+
+### 5F.7 残る第二段階候補への共通様式
+
+残る候補へは、次の12項目を同じ順で適用する。制度・取引の単位。当事者対応。Payment・compensation。Formal economic properties。Incentive compatibility。Participation・nonparticipation。Physical feasibility。Network integration。Predictionとactual。構造的前提。TVT-MPとの共通点・差別化。採点と概念位置。
+
+各項目で、原文事実、formal property、simulation result、著者の主張、future work、こちらの評価、未確認事項を分ける。新しい論文の事実を推測で埋めない。詳細は文献詳細メモ§25.13である。
+
+### 5F.8 第三段階へ進む前の必須確認
+
+直ちに第三段階へ進まない。次の順序を守る。当初の三段階調査計画の正本確認。第一段階の想定母集団の確認。実際に第一段階で調査済みの範囲の確認。第二段階へ送る予定だった候補群の確認。実際に第二段階へ送った候補群の確認。3系列以外の第二段階対象の特定。残る第二段階候補の詳細調査。第二段階候補群全体の同一軸比較。その後に第三段階対象を選ぶ。
+
+第一段階30〜50、第二段階10程度、第三段階1〜3は、利用者の記憶に基づく暫定値であり、正本確認前に確定しない。論文単位か系列単位かも未確認である。
+
+次の直接作業は、当初の三段階計画と候補移送実績の正本確認である。
 
 ## 6. 図における点数の扱い
 
@@ -1213,6 +1296,8 @@ TVT-MPの非参加者保護は、Lin and Jabariとの差別化候補である。
 > 2026-10-03更新：上記2026-10-02注記は当時の次作業として残す。その後、第二段階の比較方法と記録様式は§5Bおよび詳細正本§20で具体化した。文献調査の現在の次作業は、必要な原論文、全文資料、書誌、出典箇所の固定と、Lin・Jabari系列への台帳初回適用である。第二段階の具体的論文比較は未開始である。新しいチャットでの読み順は、詳細正本§19と§20、本FRAMEWORKの§3B、§5A、§5B、`ORDER_EXCHANGE_PROGRESS_3.md` の2026-10-03文献参照注記である。必要に応じて、歴史的経緯として `ORDER_EXCHANGE_PROGRESS.md` の2026-09-25および2026-10-02文献節を参照する。TVT-MP実装作業の再開地点は変更しない。
 
 > 2026-11-27更新：上記2026-10-03注記は当時の次作業として残す。その後、Lin・Jabari系列は§5C、Schepperle・Böhm系列の初回適用は§5D、追加原文とPEXICの第二段階適用および正式再採点の要約は§5Eである。詳細正本は§21、§23、§24、§24.17である。PEXICの最新値はX合計11、Y合計3であり、制度High・network Lowは維持する。文献調査の現在の次作業は、`ORDER_EXCHANGE_PROGRESS_4.md` への今回の進捗記録と、その後の直接競合3系列の横断整合である。Schepperle・Böhm系列の採点再確認の要否は横断整合で判断する。PEXICの採点再確認は完了済みである。新しいチャットでの読み順は、詳細正本§23と§24、本FRAMEWORKの§5E、次いで§10の本注記である。下記箇条書きは起草時点の開始点であり、現在の次作業ではない。TVT-MP実装作業の再開地点は変更しない。実装・実証正本は変更しない。
+
+> 2026-12-25更新：上記2026-11-27注記は当時の次作業として残す。その後、3系列の第二段階中間校正を実施した。要約は§5F、詳細正本は文献詳細メモ§25である。Schepperle・Böhmの最新採点はX合計10、Y合計3である。概念ラベルは確認未了である。Lin・JabariとPEXICの採点は維持する。文献調査の現在の次作業は、当初の三段階計画と候補移送実績の正本確認である。第三段階へは進まない。新しいチャットでの読み順は、詳細正本§25、本FRAMEWORKの§5F、`ORDER_EXCHANGE_PROGRESS_5.md` の文献進捗節である。必要に応じて§21、§23、§24、§5C、§5D、§5Eを参照する。`ORDER_EXCHANGE_PROGRESS_4.md` §22は歴史的記録であり、今回編集していない。TVT-MP実装作業の再開地点は変更しない。実装・実証正本は変更しない。
 
 - 第一段階、第二段階、第三段階の暫定コードブックを別々に作る。
 - 第一段階の候補文献群へ試行適用する。
