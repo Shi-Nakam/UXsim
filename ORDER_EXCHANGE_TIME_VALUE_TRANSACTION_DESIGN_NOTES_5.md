@@ -18153,6 +18153,7 @@ seed改善、乱数改変、4方式共通RNG、route choice、経路選択乱数
 - **§32.21.12** の「BATCH レビュー未着手」、**§32.21.8** の「BATCH レビュー前の現在地」、**§32.21.10** の「BATCH 固有処理のレビュー結果による追加要件」、**§32.21.13** の「レビューは未着手」は、2026-11-18 時点の歴史的記録である。削除も書換えもしない。
 - 最新状態は本 **§32.22** を優先する。BATCH 大幅改修の手順・境界・採用しなかった解釈は **§1H.28** を優先する。
 - 作業順は、完了した BATCH レビューの次に seed／RNG 改修と検証を行い、その後に BATCH 大幅改修である。BATCH 大幅改修を seed／RNG 改修より先に実装しない。
+- **追記（2026-12-23）:** 形成契約の正本は引き続き **§1H.28**・本 **§32.22** である。seed／RNG 改修はその後実装済みである。今回の実装方針、到着前確定型の不採用、混合運用の保留は **§32.42**。進捗は `ORDER_EXCHANGE_PROGRESS_5.md` **§14**。
 
 ### 32.22.2 現行BATCHレビューの完了範囲
 
@@ -18274,6 +18275,7 @@ BATCH大幅修正、BATCH大幅改修、BATCH新設計、全World仮想計算、
 BATCH詳細側の接続要約は `ORDER_EXCHANGE_PHASE4-6_BATCH_PROCESSING_DESIGN_NOTES.md` **§1H.29**、進捗は `ORDER_EXCHANGE_PROGRESS_4.md` **§21.9.24** である。
 
 - 案Cを正式採用した。現行seed環境でN=1基準を確認したあと、seed／RNG改修専用branchで実装・検証し、その受入れ済みcommitからBATCH大幅改修専用branchを派生させる。
+- **追記（2026-12-23）:** 上記の branch 派生手順と「branch作成は未実施」は 2026-11-22 時点の記録である。seed／RNG 改修はその後完了している。新 BATCH 実装開始直前に branch 分離を判断する最新方針は **§32.42**。現行 BATCH 保全、新旧選択実行、採否3分類は維持する。
 - seed／RNG branchを現在のproduction branchへ直接実装しない。BATCH branchを旧seed基準から直接派生させない。両改修を同じbranchで連続して未分離実装しない。branch名と分岐元commitは各branch作成直前に確定する。branch作成は未実施である。
 - 旧seed結果と新seed結果の数値一致は要求しない。要求するのは各段階内部の横並び一致である。現行seed環境、seed／RNG改修後の共通seed環境、全World仮想計算型BATCH改修後の共通seed環境のそれぞれで、FCFS = N=1 BATCH である。
 - 新BATCHは未実装・未採用の評価候補である。現行BATCHは現在動作している採用済み比較対象として保全する。正確性または性能が不足すれば現行BATCHを継続採用できる。新BATCHを実装したこと自体を採用理由にしない。
@@ -19986,8 +19988,123 @@ BATCH 本体大規模改修、BATCH ベース TVT-MP、全 World 仮想 BATCH �
 
 **検索語:** §32.41、実装前確定設計、共通判定、fail-fast、保存済み進路、仮進路、Candidate局所計算、BATCH Level 2、route_next_link_choice、common-seed RNG、内部36 Node、外部24 OD Node、全車両、TVT取引当事者、未実装、実装単位1、§21.9.42
 
+## 32.42 新BATCH設計再検討、到着前確定型の不採用、混合運用とフリーライダー仮説の保留（2026-12-23）
+
+執筆日は 2026-12-23 である。本節は **§32.22**・**§32.23** の後続記録である。形成規則の最詳細正本は `ORDER_EXCHANGE_PHASE4-6_BATCH_PROCESSING_DESIGN_NOTES.md` **§1H.28** のままである。今回の設計判断と未採用構想の詳細は同メモ **§1H.30** である。進捗は `ORDER_EXCHANGE_PROGRESS_5.md` **§14** である。
+
+本節は、今回明示的に変更していない既存確定設計を再設計しない。**§32.22**・**§32.23**・**§1H.28**・**§1H.29** の本文は削除しない。旧方針が当時の記録である箇所には、最新参照先を追記した。
+
+本節の追記では production、runner、test、研究 output を変更していない。新 BATCH は未実装である。Git 操作、branch 作成・切替は行っていない。今回は新しい研究メモファイルを作成しない。将来の新 BATCH 実装段階では、専用実装メモを作成する選択肢を残す。
+
+### 32.42.1 位置づけと研究目的
+
+主要比較対象は FCFS・BATCH・TVT-MP である。TVT-MP の 3,000台正式評価と追加分析は第6巻 **§22**・**§23** まで進んだ。BATCH 本格改修は未着手であった。本研究で BATCH を比較対象に戻す理由は、単に平均 AWT を競うためだけではない。
+
+- FCFS は先着順の基準である。
+- 新 BATCH は、到着順位と通過見込みに基づき、ネットワーク相互作用を見て形成する交通効率側の方式である。
+- TVT-MP は VOT に基づく順位交換と金銭補償を行う。
+
+長期構想として、新 BATCH で全体効率を改善し、TVT-MP で価値交換を行う混合運用がある。しかし初期実装で混合を同時に入れると、§1H.28 の新 BATCH 自体の正確性が未確認のまま、相互依存する将来制御の問題まで抱え込む。そのため今回は、全対象 Node を新 BATCH とする単独実装を先に置く。
+
+3,000台・即時 Uターン禁止・DUO 50秒の最新 AWT は、FCFS 453.105秒、TVT-MP 373.4413333333333秒である（第6巻 §22）。TVT-MP は FCFS より短い。これは現行 FCFS ベース TVT-MP の観測であり、BATCH 導入後の追加改善幅ではない。§23 は、高 VOT が Buyer 優勢、低 VOT が Seller 優勢であること、および参加車両便益を時間短縮だけで評価しないことを記録している。混合運用のフリーライダー評価では、この区別を維持する。
+
+### 32.42.2 今回確定した実装方針
+
+1. 現行 BATCH は変更せず保存する。現行 BATCH も研究上成立し得る独立した形成方式である。
+2. 新 BATCH は **§1H.28** の全 World 仮想計算型 BATCH を基本設計として実装する。
+3. 最初の新 BATCH 評価では、全対象 Node を新 BATCH 方式とする。TVT-MP との交差点別混合は初期実装の対象外とする。
+4. 新 BATCH の Trigger は、実時刻 T に到着済み・未割当の先頭 Vehicle とする。
+5. 全 World 仮想計算は実時刻 T の snapshot から開始する。**§1H.28** の horizon 30、早期終了、Level 1 fallback、既存 assignment 維持、T 以後の仮想 World 内新規 BATCH 形成禁止等を維持する。
+6. `max_batch_size=1` の新 BATCH と FCFS の完全一致性を要求する。これは新 BATCH 実装の重要な正確性検証契約である。
+7. 現行 BATCH と新 BATCH を、同一 commit、同一 network、同一需要、同一 seed 等で選択実行して比較できる構造を基本とする。
+8. 新 BATCH の正確性、交通効率、計算負荷を評価してから正式採用を判断する。
+9. 新 BATCH が優れていれば、将来的に現行 BATCH の runtime 経路を不要と判断する可能性がある。比較評価前には削除しない。
+10. Git ブランチを分離するかどうかは実装開始直前に判断する。今回は branch 作成・切替を行わない。
+
+**§32.23** の「seed／RNG 受入れ commit から BATCH branch を派生させる」「branch 作成は未実施」は 2026-11-22 時点の記録である。seed／RNG 改修はその後完了した。現行 BATCH 保全、`order_control_type="batch"` を黙って置換しないこと、採否3分類、比較評価前に旧経路を削除しないことは維持する。
+
+### 32.42.3 維持する §1H.28 契約
+
+次を維持する。詳細は **§1H.28** および本巻 **§32.22.3**・**§32.22.5** を参照する。本節で再定義しない。
+
+- 全 World 仮想計算、Node 間交通相互作用、実 World 時刻 T の snapshot
+- T-1 までの確定済み BATCH assignment と service queue 維持
+- T 以後の仮想 World 内新規 BATCH 形成禁止
+- 既存 service queue の条件付き優先、未割当 Vehicle の一時 FCFS
+- 各 Node の到着済み・未割当 1 位 Trigger、各 Node につき 1 つの t、同時到着 2 位以下の個別 t を導入しない
+- horizon 30、全 Trigger 解決後の早期終了、未解決 Node の Level 1 fallback、Level 0 fallback 不使用
+- clearance=0 の新 Level 1 t=1、clearance=1 の新 Level 1 t=1 または 2
+- 形成範囲は時刻 T の実 World 位置、対象距離 = (t-1)×DELTAT×u、`earliest_arrival_timestep` を新形成範囲に使わない
+- 全 World 仮想到着順位と保存済み arrival tiebreaker、max_batch_size と未割当の翌 timestep 再評価、同一 Visit の arrival tiebreaker 不変
+- N=1 対 FCFS 完全一致、評価終了時点からの内部 horizon 確保
+- 仮想対実績を予測精度評価しない、BATCH 形成手順の監査
+- seed／RNG 改修後の正式状態を利用する
+
+### 32.42.4 到着前確定型 BATCH を採用しない理由
+
+従来設計は、Trigger が実時刻 T にすでに到着済みであるときに、T の snapshot から全 World 仮想計算を始める。代替案は、T 時点では未到着でも、T+3 または T+6 以内に到着すると予測される未割当 Vehicle を Trigger 候補とし、到着前に正式 BATCH を確定する。この 2 つの T は別概念である。
+
+検討した動機は三つある。第一に、到着後計算の wall-clock 時間が実制御遅延になり得る。第二に、到着時点で assignment が確定している方が実制御として望ましい可能性がある。第三に、TVT-MP の 6 timestep 窓と全 World 計算基盤を共通化したい。BATCH は経済取引を検討しないので、窓は 3秒程度で足りるかもしれない、という見立てもあった。
+
+ただし、シミュレーション timestep と wall-clock time は異なる。到着後仮想計算が、シミュレーション上の停止を必ず意味するわけではない。実用上の必要性は、新 BATCH の計算時間を測ってから判断する。BATCH 窓 3秒と TVT-MP 窓 6秒でも、snapshot、World copy、前進、到着・通過収集の基盤は共通化し得る。共通化するのは基盤であり、意思決定規則ではない。
+
+不採用の理由は、予測順位と実到着順位の相違、予測進路変更、到着前正式 assignment の拘束、N=1 対 FCFS 完全一致性の喪失可能性、対象距離式の再検討、未到着 Trigger の Level 1 fallback 再設計、既存 service queue との接続、仮想計算負荷、実装と検証の複雑化である。特に N=1 一致性は §1H.28 以来の正確性契約であり、到着前確定は FCFS の到着済み先頭処理と形成時点がずれ得る。対象距離式と Level 1 は到着済み Trigger を前提に確定している。
+
+結論: 到着前確定型は採用しない。新 BATCH の交通効率と計算負荷を確認した後に、必要性と実現可能性を再検討する。将来拡張の可能性は残すが、今回の実装に将来用の未確定分岐や設定を先取りしない。
+
+### 32.42.5 混合運用、相互依存、フリーライダー仮説
+
+交差点別混合の例は、Node A 新 BATCH、Node B TVT-MP、Node C 新 BATCH、Node D TVT-MP である。同一 Node で両方式を同時実行する構想ではない。目的は、新 BATCH で全体効率を改善し、TVT-MP で VOT 交換と補償を行い、FCFS ベース TVT-MP の追加的効率改善を BATCH 導入で限定できれば、非参加車両のフリーライディング便益を抑えられるかもしれない、という仮説である。この仮説は未検証である。
+
+フリーライダー評価では、非参加車両が取引対価を負担せずに得る追加的便益を重視する。参加車両の便益を時間短縮量だけで評価しない。Buyer は短縮の対価を支払い、Seller は遅延受入れの補償を受ける。実現利益は時間価値の変化と金銭移転を合わせて評価する。BATCH により TVT-MP の追加的 AWT 改善が小さくなっても、Buyer 支払、Seller 補償、取引機会、参加車両の実現利益の変化は別評価である。ネットワーク全体の AWT 改善幅だけでは、フリーライダー緩和を判断できない。
+
+技術的には、TVT-MP baseline は将来の追加 TVT 取引を行わない参照交通であり、新 BATCH 仮想計算は将来の追加 BATCH 形成を行わない参照交通である。混合では、TVT-MP baseline 中に BATCH Node の将来形成を許すか、新 BATCH 仮想計算中に TVT-MP Node の将来取引を許すか、が問題になる。将来の TVT 取引は下流 BATCH 到着を変え、将来の BATCH 形成は下流 TVT-MP 到着と取引価値を変え得る。相互依存は関数の再帰呼出しではなく、将来の制御判断そのものの依存である。同時再現は負荷と複雑性が大きい可能性がある。構造的不可能とは証明されていない。
+
+候補 A（両方停止）、B（TVT 停止・BATCH 継続）、C（BATCH 停止・TVT 継続）、D（両方継続）は、いずれも開始時点までの確定済み順位と assignment／queue を取り消さない。A は単純だが相手方式の将来影響を欠く。B と C は非対称である。D は実交通に近い可能性があるが相互依存が大きい。今回 A〜D はいずれも正式採用しない。混合のために現行 TVT-MP や新 BATCH の baseline 契約を変更しない。将来必要なら相手方式の平均通過時間・順位変化等の近似を検討するが、近似方法も未設計・未採用である。
+
+### 32.42.6 コード確認の範囲と限界
+
+確認した原典は `uxsim/uxsim.py` の `Node.transfer()`、`transfer_batch()`、`form_order_control_batch()`、および `uxsim/order_control_baseline_driver.py` の `_prepare_baseline_fork()` である。
+
+確認済み: `Node.transfer()` は `order_control_type` で FCFS、BATCH、TVT-MP、通常 merge を分岐する。全 World baseline は実 World snapshot から fork する。TVT-MP 確定順位を適用する baseline 設定がある。`transfer_batch()` は条件を満たすと `form_order_control_batch()` を呼ぶ。したがって fork 内で通常 BATCH transfer を行うと、新規 BATCH 形成へ進むコード経路が存在する。
+
+未確認: TVT-MP baseline 内の BATCH Node 処理の正しさ、fork 内の assignment と service queue 維持、fork 内新規 BATCH 形成の禁止・許可条件、新 BATCH 仮想計算と TVT-MP baseline の相互依存の扱い。
+
+コード検索だけで混合運用の正しさを証明したとは書かない。
+
+### 32.42.7 混雑度切替と BATCH ベース TVT-MP
+
+混雑度切替は、低混雑で全対象 Node を TVT-MP、高混雑で全対象 Node を新 BATCH とする代替構想である。交差点別混合より全 World 計算の方式を統一しやすい可能性がある。しかし混雑度指標、閾値、頻繁切替の抑制、確定済み順位と queue の引継ぎ、切替前後の Vehicle、参加誘因、フリーライダー効果は未確定・未設計・未検証である。緩和できないと断定しないが、交差点別混合とは参加誘因への作用が異なり得る。今回の実装対象外とする。
+
+BATCH の効率的順位を baseline とし、その上に VOT 取引を重ねる構想は理想形だが、アルゴリズム未設計である。中間案として交差点別混合を検討したが、相互依存の難題がある。BATCH ベース TVT-MP は未採用・未実装・未検証の長期構想として保持する。
+
+### 32.42.8 未確定事項と再開
+
+未実装・未確定として維持する。
+
+- 新 BATCH production 実装、N=1 対 FCFS 回帰、交通効率、計算負荷
+- 新 BATCH の正式採用
+- 到着前確定型の再評価（新 BATCH 評価後）
+- 混合運用の仮想計算条件 A〜D、近似方法
+- 混雑度切替、BATCH ベース TVT-MP
+- branch 分離の要否（実装開始直前）
+- 専用実装メモを作るか否か（実装開始時の選択肢）
+
+次の作業は、§1H.28 の全 World 仮想計算型新 BATCH を全対象 Node 新 BATCH 条件で実装・検証することである。現行 BATCH 維持、N=1 一致性、既存 seed／RNG、新旧比較可能性、計算時間測定、既存契約の不用意な変更禁止を守る。その後に採否、到着前確定型、混合・切替・BATCH ベース TVT-MP を再検討する。
+
+参照:
+
+- 形成規則: BATCH メモ **§1H.28**
+- 保全と比較: BATCH メモ **§1H.29**
+- 今回の詳細判断: BATCH メモ **§1H.30**
+- 本節: **§32.42**
+- 進捗: `ORDER_EXCHANGE_PROGRESS_5.md` **§14**
+- TVT-MP／FCFS 最新評価: 第6巻 **§22**・**§23**
+
+**検索語:** 新BATCH、全World仮想計算型BATCH、§32.42、§1H.30、現行BATCH保全、全対象Node新BATCH、到着前確定型、N=1対FCFS、交差点別混合、フリーライダー、Buyer支払、Seller補償、実現利益、baseline相互依存、仮想計算条件A-D、混雑度切替、BATCHベースTVT-MP、専用実装メモ、branch分離は実装直前、未実装、未採用
+
 ## 第6巻への参照（2026-12-14）
 
 本巻は歴史的記録として維持する。本文は削除しない。§32.41.15 の「production 未変更」「実装未着手」は 2026-12-09 時点の状態である。
 
-即時Uターン禁止改修の実装単位1〜9の最新実装・検証状態は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を参照する。進捗は `ORDER_EXCHANGE_PROGRESS_5.md` を参照する。
+即時Uターン禁止改修の実装単位1〜9の最新実装・検証状態は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` を参照する。進捗は `ORDER_EXCHANGE_PROGRESS_5.md` を参照する。**追記（2026-12-23）:** 新 BATCH 設計再検討は本巻 **§32.42**。第6巻は即時Uターン禁止と 3,000台正式評価の記録であり、BATCH 形成契約の正本ではない。
