@@ -40,6 +40,8 @@
 
 **追記（2026-12-25、文献）:** 先行研究の第二段階中間校正は本巻 **§15** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は FRAMEWORK §5F。第三段階へは進まない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
 
+**追記（2026-12-26、文献）:** 先行研究の第1群精読完了および第1群節目（PDFなし横断整合）は本巻 **§16** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §26、要約は FRAMEWORK §5G。第三段階へは進まない。最終ポジショニングは確定しない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
+
 読み取り専用**反証レビュー**、baseline／Candidate **進路・到着時刻差**の記録、追加 test **A〜D**（4 passed）、Candidate 局所 **transfer の Link identity 小規模直接監査**（1 passed）まで実施済みである。詳細は第6巻 §6.6・§10.5・§15〜§17・§20。
 
 最新の技術記録・詳細数値の正本は `ORDER_EXCHANGE_TIME_VALUE_TRANSACTION_DESIGN_NOTES_6.md` である。本巻は主要結果と再開地点の要約である。
@@ -593,3 +595,21 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **次の直接作業.** 当初の三段階調査計画と、第一段階・第二段階の候補移送実績を正本文書で再確認する。その後に、3系列以外の第二段階対象を特定し、残る第二段階候補の詳細調査へ進む。第三段階へは進まない。第一段階30〜50、第二段階10程度、第三段階1〜3は暫定記憶であり、正本確認前に確定しない。
 
 **編集範囲.** 編集したのは文献詳細正本、FRAMEWORK、本PROGRESS_5だけである。BATCHメモ、NOTES_5、NOTES_6、PROGRESS_4、production、test、runner、研究スクリプト、実験出力は変更していない。Git操作は行っていない。
+
+## 16. 先行研究の第1群精読完了および第1群節目（2026-12-26）
+
+本節は文献調査の進捗要約である。§14の新BATCH設計再検討は変更しない。§15の第二段階中間校正は歴史的記録として維持する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §26、要約は `ORDER_EXCHANGE_LITERATURE_POSITIONING_FRAMEWORK.md` §5G である。
+
+**2026-12-26 第1群精読完了および第1群節目（PDFなし横断整合）完了。**
+
+- 残る7本のうち第1群2本（#1 Sayinら DOI `10.1109/TITS.2018.2838049` Fixed, X=11/Y=3、#2 Rey・Levin・Dixit DOI `10.1016/j.ejor.2020.12.030` Fixed, X=8/Y=2）の完全PDF精読完了（2/7完了）および第1群節目（完了5系列の採点整合確認・構造的トレードオフ整理）完了。
+- 次工程：第2群 #3 `Urban Priority Pass` の完全PDF精読（スナップショットv4使用）。
+- 段階管理：第二段階継続中（第2群3本・第2群節目・第3群2本・全7本節目完了まで第三段階は未開始）。
+
+**5台帳・12項目。** 詳細正本の確認時点で、第1群#1・#2の5台帳・12項目比較様式は未追記であった。§26には確定要点（圧縮版）と第1群節目を記録した。詳細様式は別チャット出力からの転記待ちである。理由区分は、本文の該当箇所を未取得／差分未固定である。
+
+**採点。** 5系列の採点は変更していない。SayinらはX合計11、Y合計3、制度High・network Lowを維持する。Rey・Levin・DixitはX合計8、Y合計2、制度Medium-High・network Lowを維持する。Lin・Jabari、Schepperle・Böhm、PEXICの採点も維持する。
+
+**段階。** 第三段階へは進まない。最終ポジショニングおよび最重要競合は確定しない。
+
+**編集範囲.** 編集したのは文献詳細正本、FRAMEWORK、本PROGRESS_5だけである。`route_choice_rng_diagnostic.py`、その他の未追跡ファイル、新BATCH伝達メモ、BATCHメモ、NOTES_5、NOTES_6、PROGRESS_4、production、test、runner、研究スクリプト、実験出力は変更していない。Git操作は行っていない。
