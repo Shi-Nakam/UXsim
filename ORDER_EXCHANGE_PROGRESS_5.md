@@ -38,6 +38,8 @@
 
 **追記（2026-12-25）:** 新 BATCH 設計再検討の現在地は §14。形成規則は BATCH メモ §1H.28、今回の採否は §1H.30 と第5巻 §32.42。
 
+**追記（2026-12-27、新BATCH）:** 新 BATCH 実装専用メモ `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` を新設した。現行 BATCH の同一 timestep 内再形成の小規模検証は本巻 **§17**、BATCH メモ **§1H.31**。新 BATCH は未実装である。文献調査の再開地点とは別である。
+
 **追記（2026-12-25、文献）:** 先行研究の第二段階中間校正は本巻 **§15** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は FRAMEWORK §5F。第三段階へは進まない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
 
 **追記（2026-12-26、文献）:** 先行研究の第1群精読完了および第1群節目（PDFなし横断整合）は本巻 **§16** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §26、要約は FRAMEWORK §5G。第三段階へは進まない。最終ポジショニングは確定しない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
@@ -576,6 +578,8 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 
 本節の追記では、メモ以外のファイルを変更していない。production、runner、test、研究 output は変更していない。Git 操作は行っていない。Git 保存状態は未確認である。
 
+**追記（2026-12-27）:** 本節は 2026-12-23〜25 時点の新 BATCH 設計再検討の進捗要約として維持する。その後、実装専用メモを新設し、現行 BATCH の同一 timestep 内再形成を小規模検証した。現在地の追記は本巻 **§17**、詳細は `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、BATCH メモ要約は **§1H.31**。形成契約の正本は引き続き **§1H.28**。新 BATCH は未実装である。
+
 ## 15. 先行研究の第二段階中間校正（2026-12-25）
 
 本節は文献調査の進捗要約である。§14の新BATCH設計再検討は変更しない。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は `ORDER_EXCHANGE_LITERATURE_POSITIONING_FRAMEWORK.md` §5F である。`ORDER_EXCHANGE_PROGRESS_4.md` §22 は歴史的記録として維持し、本作業では編集していない。
@@ -613,3 +617,19 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **段階。** 第三段階へは進まない。最終ポジショニングおよび最重要競合は確定しない。
 
 **編集範囲.** 編集したのは文献詳細正本、FRAMEWORK、本PROGRESS_5だけである。`route_choice_rng_diagnostic.py`、その他の未追跡ファイル、新BATCH伝達メモ、BATCHメモ、NOTES_5、NOTES_6、PROGRESS_4、production、test、runner、研究スクリプト、実験出力は変更していない。Git操作は行っていない。
+
+## 17. 新BATCH実装専用メモの新設と現行BATCH再形成検証（2026-12-27）
+
+本節は新 BATCH 実装準備の進捗要約である。§14 の設計再検討記録は維持する。§15・§16 の先行研究記録は変更しない。形成契約の正本は BATCH メモ **§1H.28** である。実装・検証の詳細正本は `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` である。BATCH メモへの要約追記は **§1H.31** である。第5巻詳細設計と第6巻は、今回の現行 BATCH 再形成検証では変更していない。
+
+**実施内容.** 新 BATCH 実装専用メモを新設した。現行 BATCH の同一 timestep 内再形成について、production 原典と小規模実動作を確認した。検証ファイルは `tests/test_batch_same_timestep_reformation.py` である。
+
+**検証結果.** pytest は 1 passed。同一 timestep 内の BATCH再形成が確認された。最初の形成は東方向 N=3 で終わり、E4・W1・W2 が未割当で残った。東方向の通過 0 台により `east_in` が blocked_inlinks へ入った。同じ T=11 で W1 を Trigger とする再形成が起きた。Trigger除外された東方向の E4 が、再形成時の全方向候補抽出で候補になり、正式な service unit として登録された。W1 のみが通過した。最終 service queue は batch_id=0 の E1〜E3、batch_id=1 の W2、batch_id=2 の E4 である。
+
+**採用済み方針.** A案として、再形成ごとに全World仮想計算を実行する基本方針を採用した。各再形成時点の確定済み assignment と service queue を仮想 World へ反映する。具体的な実装構造は未確定である。
+
+**未実装.** 新 BATCH は未実装である。今回の現行 BATCH 検証を、新 BATCH の実装完了や動作検証と混同しない。N=1対FCFS完全一致は新 BATCH の正確性契約として維持する。
+
+**次の作業.** 既存の確定設計を維持したまま、実装構造を具体化する。新旧切替 API、全 World 仮想計算の呼出単位、同一 T 内 snapshot 位置、再形成時の assignment / service queue 反映が含まれる。production 実装にはまだ着手しない。
+
+**編集範囲.** 新規作成したのは `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` である。追記した既存文書は BATCH 詳細メモと本 PROGRESS_5 である。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。

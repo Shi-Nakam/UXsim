@@ -7869,6 +7869,19 @@ branch 分離は実装開始直前に判断する。今回、branch 作成・切
 
 新BATCH、全World仮想計算型BATCH、§1H.28維持、§1H.30、現行BATCH保全、全対象Node新BATCH、到着前確定型BATCH、Trigger到着済み、意思決定窓3秒、意思決定窓6秒、wall-clock time、N=1対FCFS、同一commit比較、交差点別混合、TVT-MP混合、フリーライダー、Buyer支払、Seller補償、実現利益、baseline相互依存、仮想計算条件A、仮想計算条件B、仮想計算条件C、仮想計算条件D、混雑度切替、BATCHベースTVT-MP、`Node.transfer`、`transfer_batch`、`form_order_control_batch`、`_prepare_baseline_fork`、専用実装メモ、branch分離は実装直前、未実装、未採用、2026-12-23
 
+### 1H.31 新BATCH実装専用メモの新設と現行BATCH同一timestep内再形成検証（2026-12-27）
+
+本節は追記である。**§1H.28** の形成規則、**§1H.29** の保全方針、**§1H.30** の採否本文は削除も書換えもしない。**§1H.30.11** の「将来、専用実装メモを作成してよい」は 2026-12-23 時点の記録として残す。2026-12-27 に、その選択肢を実行し、専用実装メモを新設した。
+
+- 新メモの正式ファイル名: `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`
+- 新メモの役割: 新 BATCH の実装構造、コード調査、実装判断、詳細検証、未解決事項、再開に必要な技術情報の正本。確定研究設計の正本ではない。形成契約の正本は引き続き **§1H.28** である。
+- 現行 BATCH の同一 timestep 内再形成について、production 原典確認と小規模実動作検証が完了した。検証ファイルは `tests/test_batch_same_timestep_reformation.py`。pytest は 1 passed。新 BATCH は未実装のままである。今回の検証を新 BATCH の実装完了と混同しない。
+- 確認した要点: BATCH再形成は同一timestep内に起き得る。`blocked_inlinks` は Trigger除外に使う。候補抽出は全方向候補抽出であり、`blocked_inlinks` を直接受け取らない。したがって Trigger除外と BATCH構成員抽出は同義ではない。小規模検証では、東が blocked のあと W1 を Trigger とする再形成で、未割当の E4 が候補抽出され、正式な service unit として登録された。
+- 採用済み基本方針（A案）: 再形成ごとに全World仮想計算を実行する。各再形成時点の確定済み assignment と service queue を仮想 World へ反映する。計算結果の再利用による高速化は、正確性と計算負荷を検証した後に検討する。A案の具体的実装構造は未確定である。
+- 詳細記録の参照先: `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`。進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` §17。
+
+本節の追記では、production、runner、test、研究 output を変更していない。Git 操作は行っていない。新 BATCH の確定設計は変更していない。
+
 ---
 
 ## 2. 元論文BATCHとの関係
@@ -8548,6 +8561,8 @@ Phase 4-6Mで追加された `Node.transfer()` 接続統合テストは **§1F.1
 新しいチャットで再開する場合は、まず以下を読むこと。
 
 **追記（2026-12-23）:** 新 BATCH 実装を再開する場合は、形成規則の **§1H.28**、保全と比較方針の **§1H.29**、今回の採否と未採用案の **§1H.30**、全体 **§32.42**、進捗 `ORDER_EXCHANGE_PROGRESS_5.md` **§14** を読む。§23 後半の初期確認箇所リストは、当時の再開手順として残す。
+
+**追記（2026-12-27）:** 実装・検証の詳細正本は `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` である。現行 BATCH の同一 timestep 内再形成検証の要約は **§1H.31**。形成契約の正本は引き続き **§1H.28**。新 BATCH は未実装である。
 
 ### 必読メモ
 
