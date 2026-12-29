@@ -633,3 +633,26 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **次の作業.** 既存の確定設計を維持したまま、実装構造を具体化する。新旧切替 API、全 World 仮想計算の呼出単位、同一 T 内 snapshot 位置、再形成時の assignment / service queue 反映が含まれる。production 実装にはまだ着手しない。
 
 **編集範囲.** 新規作成したのは `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` である。追記した既存文書は BATCH 詳細メモと本 PROGRESS_5 である。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
+
+**追記（2026-12-30）:** 本節は 2026-12-27 時点の記録として維持する。その後の実装構造検討と小規模検証は本巻 **§18** に記録した。
+
+## 18. 新BATCHのコピーWorld方式検討と小規模検証（2026-12-30）
+
+本節は §17 に続く新BATCH実装準備の中間進捗である。§14・§17 と §15・§16 の記録は維持する。詳細は `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` **§12** にある。形成契約の正本は引き続き BATCH メモ **§1H.28** である。
+
+**実施内容.** TVT-MP 全World baseline の呼出タイミングを原典で確認し、新BATCHの同一timestep再形成を扱う実装構造としてコピーWorld方式を検討した。
+
+**検証結果.** 次の小規模 pytest 2 件がそれぞれ 1 passed であった。
+
+- `tests/test_batch_copy_world_replay_consistency.py`: コピーWorldの形成・登録・通過試行を実Worldで同じ順序で再現し、最終状態の一致を確認した。
+- `tests/test_batch_confirmed_assignments_to_reference_world.py`: 通過試行用Worldの累積確定BATCHだけを参照Worldへ反映し、物理状態が T 開始時点のまま保たれることを確認した。
+
+いずれも現行 BATCH を使った小規模検証であり、新BATCHの全World仮想計算は含まない。
+
+**設計状態.** 実World、通過試行用World、形成情報収集用Worldを分けるコピーWorld方式と、累積確定BATCHのみを反映する案は有力候補だが未採用である。到達点の主観的な目安は概算 7 合目程度である。新BATCHは未実装である。
+
+**最大の未解決事項.** 累積確定BATCHを反映した参照Worldから、将来 30 timestep の全World仮想計算へ接続する方法。
+
+**次の直接作業.** 既存 TVT-MP 全World仮想計算基盤の再利用範囲を確認する。snapshot 位置、Link.update、Node.update、BATCH 形成禁止、既存 service queue 処理、未割当 FCFS 処理の接続条件を調べる。production 実装にはまだ着手しない。
+
+**編集範囲.** 編集したのは `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` と本 PROGRESS_5 だけである。BATCH 詳細メモ、NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。

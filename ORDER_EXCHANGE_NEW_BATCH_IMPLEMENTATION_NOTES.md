@@ -525,3 +525,377 @@ production 実装、専用 test の追加、計算負荷測定、branch 作成�
 - 第5巻・第6巻・先行研究文書は、本メモ作成では変更していない。
 
 本メモ作成では production、runner、test、研究 output を変更していない。Git 操作は行っていない。
+
+---
+
+## 12. コピーWorld方式の実装構造検討と小規模検証（2026-12-30）
+
+### 12.1 本節の位置づけ
+
+本節は、§5〜§8 の同一timestep再形成検証と A案の記録以降に進んだ、新BATCHの実装構造検討と小規模検証の中間記録である。実装設計の完成記録ではない。§1〜§11 は作成時点の記録として維持する。§10 の次作業は、本節 §12.12 で更新する。
+
+形成規則と仮想計算契約の正本は引き続き BATCH 詳細メモ **§1H.28**、採否と再開方針は **§1H.30**、前回の要約は **§1H.31** である。本節では確定設計を変更しない。より適切な方式が判明した場合には、確定済み設計を明示的に改訂することを妨げない。
+
+本節の記述は次のように区別する。
+
+| 区分 | 本節での該当箇所 |
+| --- | --- |
+| 確定済み研究契約・採用済み方針 | §2 の契約、§8.2 の A案。本節では §12.5、§12.8、§12.9 で関係を示す |
+| 原典で確認した事実 | §12.2、§12.3 の既存関数の性質、§12.8 の通常実行順序、§12.9 の現行終了条件 |
+| 実動作で確認した事実 | §12.6、§12.7 の小規模 pytest 2 件 |
+| 有力だが未採用の設計案 | §12.3〜§12.5 および §12.5 の補足（案A・案B、3 Node 仮定例） |
+| 未解決の技術的問題 | §12.10 |
+
+**検索語:** 新BATCH、全World仮想計算、コピーWorld、通過試行用World、形成情報収集用World、累積確定BATCH、同一timestep、再形成、service queue、Link.update、Node.update、N=1対FCFS完全一致、参照World、登録履歴、`World.copy`、`run_tvt_mp_driver`、`register_order_control_batch_service_units`、`_serve_order_control_batch_service_queue_internal`、`max_form_iterations`、horizon 30
+
+### 12.2 TVT-MP全World baselineの呼出タイミング（原典確認）
+
+新BATCHの全World仮想計算を実Worldのどこへ組み込むかを判断するため、既存 TVT-MP の全World baseline の呼出位置を確認した。
+
+**呼出経路（事実）**
+
+1. `World.exec_simulation()`（`uxsim/uxsim.py`）が、各 timestep の先頭で `run_tvt_mp_driver(W)` を呼ぶ。自動起動は `order_control_tvt_evaluation_end_timestep` が設定されている場合である。
+2. `run_tvt_mp_driver()`（`uxsim/order_control_tvt_mp_driver.py`）が、対象 TVT-MP Node をまとめて収集する。
+3. `run_snapshot_fixed_baseline_fork_and_align_undetermined_visits()`（`uxsim/order_control_tvt_baseline_fork_alignment.py`）を経由し、`run_snapshot_fixed_baseline_fork_with_tvt_rank_ledger_registration()`（`uxsim/order_control_baseline_driver.py`）が 1 回呼ばれる。
+4. `_prepare_baseline_fork()` が実World全体を直列化して fork World を作り、fork 側の `order_control_tvt_evaluation_end_timestep` を `None` にする。
+5. `_complete_baseline_fork_after_registration()` が、fork 側で `exec_simulation()` を horizon 分実行する。
+
+**timestep 内の位置（事実）**
+
+`run_tvt_mp_driver()` は、その T の Link.update、`Node.generate()` / Node.update、`Node.transfer()` より前に完了する。fork は同じ T の Link.update から処理を始めるため、実World側で先に Link を更新しない、という意図が `exec_simulation()` のコメントにある。
+
+**同一Tの複数Node（事実）**
+
+- 同一Tの全対象 TVT-MP Node は、1 つの共通全World baseline を使う。Node ごとに独立した全World baseline は実行しない。
+- Node 別の処理は、共通 baseline の完了後に、その結果を Node ごとに取り出して行う。
+- `_reject_same_timestep_restart()` により、同一Tの driver 再起動は禁止されている。
+- 実Worldの Node 通過は baseline の後に起きる。したがって、同一Tの先行 Node の通過結果が後続 Node の baseline snapshot に入ることはない。
+
+**snapshot 時点の状態（事実）**
+
+snapshot は、その T の Link 容量更新や Node 通過処理より前の実World全体から作られる。Vehicle 位置、`incoming_vehicles`、容量残量、通過履歴は、前 timestep 終了時点の状態である。
+
+**新BATCHとの関係**
+
+TVT-MP baseline の既存関数を、そのまま新BATCHへ接続できるとは判断しない。特に、新BATCHでは同一T内に再形成が起き得るのに対し、TVT-MP baseline は 1T に 1 回の契約である。また、現行 BATCH の形成・通過は Link.update と Node.update の後の `Node.transfer()` 内で行われるため、容量状態の時点が TVT-MP snapshot と異なる。
+
+### 12.3 コピーWorld方式を検討した理由
+
+**当初検討した方式**
+
+実Worldで BATCH を形成・通過試行し、通過 0 台なら全World仮想計算へ戻り、再形成後に再び実Worldで通過試行する方式である。
+
+**問題点**
+
+現行の Node 処理は `W.NODES` の順に進む。この方式を同一T内で繰り返すと、実Worldの一部 Node だけが先に通過済みとなり、後続の再形成時点では Node 間の物理状態が異なる。そのため、次の点が問題になった。
+
+- 計算負荷: Node ごとの再形成のたびに全World仮想計算を呼ぶ構造になり得る。
+- snapshot 時点: 再形成時の snapshot が、T 開始時点の状態と一致しない。
+- 複数 Node の相互作用: 先行 Node の通過が、後続 Node の inlink 上の Vehicle 集合を変える。
+- 状態整合性: 物理状態と確定 BATCH のどちらを、どの時点の値で仮想計算へ渡すかが曖昧になる。
+
+**コピーWorld方式**
+
+そこで、実Worldを T 時点で固定し、コピーWorld上で形成・通過試行・再形成を行う方式を検討した。実Worldを変えずに同一Tの処理を試せること、物理状態の基準を T 開始時点に保てることが選択理由である。
+
+この方式は有力候補だが、正式採用は未確定である。
+
+**検討の前提となった既存関数の性質（原典確認）**
+
+- `World.copy()` は dill で World 全体を複製する。
+- `register_order_control_batch_service_units()` は、外部から与えた方向別 Vehicle 群を登録できる。更新するのは current visit の `batch_assignment`、初回のみの legacy `order_control_batch_assignments`、service queue、`order_control_batch_next_id` である。`batch_id` は `next_id` から採番され、外部から指定できない。1 回の呼出しで同じ inlink を 2 回登録できないため、形成回ごとに分けて呼ぶ必要がある。
+- `_serve_order_control_batch_service_queue_internal()` は形成を行わずに呼べ、通過台数、`clearance_stop`、`arrival_wait_stop`、`blocked_inlinks` を返す。公開 `serve_order_control_batch_service_queue()` は通過台数だけを返し、`blocked_inlinks` を次の呼出しへ持ち越さない。
+- 通過成功時には、Vehicle の所属 Link と位置、Link・Node の残容量、clearance 履歴、Visit が更新され、通過 Vehicle は `incoming_vehicles` と service queue から除かれる。
+- service queue は同じ World 内の live Vehicle / Link を参照する。別 World へは名前や ID で対応づけ直す必要がある。
+
+### 12.4 現在の有力なWorld構成案
+
+次の 3 種類の World を区別する。
+
+| World | 役割 | 物理状態の扱い |
+| --- | --- | --- |
+| 実World | T の処理が確定するまで変更しない。確定後に結果を反映する | 確定まで T 時点のまま |
+| 通過試行用World（通過試行用コピーWorld） | 実Worldの T 時点のコピー。BATCH 形成、正式登録に相当する処理、通過試行、通過 0 台時の再形成、終了条件の判定を行う。同一T内で複数回再形成し得る | 通過試行により変化する。T は進めない |
+| 形成情報収集用World | 将来 horizon 30 timestep の全World仮想計算を行い、Trigger 通過時刻と仮想到着順位を収集する | T 開始時点を基準とし、仮想計算中に将来へ進む |
+
+形成情報収集用Worldは §1H.28 の契約に従い、T 以後の新規 BATCH 形成を禁止し、全対象 Node・全 Link・全 Vehicle を含み、Node 間の物理交通相互作用を維持する。
+
+想定する処理の流れは次のとおりである。
+
+1. 実Worldを T 時点で固定し、通過試行用Worldを作る。
+2. 形成情報収集用Worldで全World仮想計算を行い、形成に必要な情報を得る。
+3. 通過試行用Worldで BATCH を形成・登録し、通過試行する。
+4. 再形成が必要なら、累積確定BATCHを反映した形成情報収集用Worldで再び仮想計算を行う（§12.5）。
+5. 終了条件を満たしたら、確定した結果を実Worldへ反映する。
+
+複数 Node をどの単位でまとめるか、および 2〜4 の具体的な反復構造は未確定である。この World 構成は有力候補だが、新BATCHの正式な実装方式としては未採用である。
+
+### 12.5 累積確定BATCHのみを反映する案
+
+形成情報収集用Worldは、T 開始時点の物理交通状態を基準とする。通過試行用Worldで同一T内に確定した BATCH を、形成回ごとに累積反映する。通過試行用Worldで発生した Vehicle の物理通過、Link 容量消費、Visit 更新等は反映しない。
+
+| 形成回 | 形成情報収集用Worldに反映する BATCH |
+| --- | --- |
+| 初回形成用 | T 開始時点までの確定 BATCH |
+| 2 回目の形成用 | T 開始時点までの確定 BATCH ＋ 初回形成で確定した BATCH |
+| 3 回目の形成用 | 上記 ＋ 2 回目の形成で確定した BATCH |
+| 以後 | 同様に、直前までの確定 BATCH を累積する |
+
+これは §8.2 の A案（再形成ごとに、その時点までの確定済み assignment と service queue を反映する）を具体化する一案である。A案自体は採用済みだが、本案の物理状態の扱いは未採用である。
+
+反映対象は全 Node の確定 BATCH とする。再形成対象 Node だけの BATCH を反映する方式にはしない。隣接 Node 間の交通相互作用を維持するためである。
+
+ただし、通過試行後の物理状態を反映しないことが Trigger 通過時刻へ与える影響は未検証である。本案は第一候補だが、正式採用は未確定である。
+
+上記の「本案」は、次の **案A** を指す。形成情報収集用Worldへ何を載せるかについて、案B との比較を以下に補足する。
+
+#### 形成情報収集用Worldへの反映：案Aと案B
+
+**案A：確定BATCHのみ累積反映（第一候補、未採用）**
+
+形成情報収集用Worldでは、実時刻 T 開始時点の物理状態を基準とする。同一 T 内の先行形成で確定した、**全 Node** の BATCH assignment と service queue を累積反映する。通過試行用Worldで発生した Vehicle の物理通過、Link 容量消費、Visit 更新、clearance 履歴更新等は反映しない。
+
+利点:
+
+- 全 Node 共通の T 開始時点の物理状態を維持しやすい。
+- 同一 T の容量更新や通過処理の二重実行を避けやすい。
+- 全 Node の確定 BATCH による将来交通への影響を、共通の全World仮想計算で評価できる。
+- T 以後の新規 BATCH 形成を禁止する参照条件を維持しやすい。
+
+弱点:
+
+- 通過試行用Worldでは一部 Vehicle が通過済みでも、形成情報収集用Worldでは通過前位置に存在する。
+- そのため、再形成用の Trigger 仮想通過時刻が、通過試行後の物理状態を反映した場合と異なる可能性がある。
+- この差が BATCH 構成、交通効率、再形成回数へ与える影響は未検証である。
+
+**案B：通過試行後の物理状態も反映（有力代替案、未採用・未棄却）**
+
+形成情報収集用Worldへ、確定済み BATCH に加え、通過試行用Worldで発生した Vehicle 移動、容量消費、Visit 更新、clearance 履歴更新等も反映する。
+
+利点:
+
+- 通過試行用Worldの最新物理状態を将来仮想計算へ載せられる。
+- 再形成時点の実際の通過可能性に近い初期状態を使える可能性がある。
+
+問題点:
+
+- 同一 T 内で一部の Node だけが通過済みとなる。
+- T の Link.update や Node.update、Node 通過処理を二重実行しないための専用再開処理が必要になる。
+- 既存 TVT-MP baseline は T の Link.update 前から計算を始めるため、そのまま流用できない（§12.2）。
+- Node 間の処理順序に依存する物理状態の差が生じる。
+- 実装と検証が複雑になる。
+
+**比較上の記録**
+
+- 案Aを第一候補として維持する。§1H.28 との形式的整合性だけを、案Aの採用理由としない。
+- 案Aの研究上の妥当性が案Bより高いと実証されたわけではない。案Bも正式に棄却したわけではない。
+- 両案について、Trigger 通過時刻、形成 BATCH、交通効率、計算負荷への影響は未検証である。
+- より適切な方法が判明した場合、既存設計を明示的に改訂できる。今回、案A・案Bの正式採否は決定しない。
+
+#### 複数Node・複数回再形成の仮定例（案A前提）
+
+以下は、案A（確定BATCHのみ累積反映）を前提とした **アルゴリズム説明用の仮定例** である。実際の simulation や pytest で確認した結果ではない。
+
+**設定:** BATCH 対象 Node を A、B、C の 3 つとする。いずれも同一実時刻 T で処理する。
+
+**初回**
+
+1. 全 Node 共通の全World仮想計算を 1 回実行する（形成情報収集用World。物理状態は T 開始時点、確定 BATCH は T 開始前まで）。
+2. 得られた Trigger 通過時刻に基づき、通過試行用Worldで Node A に **A1**、Node B に **B1**、Node C に **C1** を形成・登録する。
+3. 通過試行:
+   - Node A: 1 台通過。
+   - Node B: 0 台。再形成可能。
+   - Node C: 0 台。再形成可能。
+
+**2 回目**
+
+1. 形成情報収集用Worldは、再び **T 開始時点の物理状態** を基準とする。累積反映する確定 BATCH は **A1、B1、C1**（全 Node）。
+2. 全 Node 共通の全World仮想計算を 1 回実行する。
+3. 再形成対象は Node B、C のみ。Node A は再形成対象ではないが、**Node A の確定 BATCH（A1）は仮想計算へ反映する**。
+4. 通過試行用Worldで Node B に **B2**、Node C に **C2** を追加形成・登録する。
+5. 通過試行:
+   - Node B: 1 台通過。
+   - Node C: 0 台。まだ再形成可能。
+
+**3 回目**
+
+1. 形成情報収集用Worldは、再び T 開始時点の物理状態を基準とする。累積反映する確定 BATCH:
+   - Node A: **A1**
+   - Node B: **B1、B2**
+   - Node C: **C1、C2**
+2. 全 Node 共通の全World仮想計算を 1 回実行する。
+3. 再形成対象は Node C のみ。Node C に **C3** を追加形成・登録し、通過試行する。
+4. Node C が通過するか、再形成不能になれば終了する。
+
+**本例での区別（案A）**
+
+| 観点 | 内容 |
+| --- | --- |
+| 全World仮想計算へ載せる BATCH | 再形成対象でない Node の確定 BATCH も含め、直前までに確定した全 Node 分を累積反映する |
+| 全World仮想計算へ載せないもの | 通過試行用Worldでの通過結果（位置・容量・Visit・clearance 等） |
+| 再形成対象の決定 | 通過試行用World側の処理状態（通過台数、停止理由、適格 Trigger の残り等）に基づく |
+| 仮想計算と再形成の対象 | 全World仮想計算は全 Node を対象とし、BATCH 再形成の実行は Node ごとに必要な分だけ行う。両者は一致しない |
+
+本例では 3 Node でも全World仮想計算は **3 回**（初回・2 回目・3 回目）である。これは説明用の数え方であり、実際の計算回数を保証するものではない。複数 Node の再形成を同じ仮想計算回へまとめる具体的な実装方法は未確定である（§12.9、§12.10）。
+
+### 12.6 コピーWorldから実Worldへの再現検証
+
+検証ファイル: `tests/test_batch_copy_world_replay_consistency.py`
+
+**構成**
+
+- 隣接する 2 つの BATCH Node。Node A から Link `a_to_b` で Node B へ接続する。
+- `batch_size=3`、t_trigger Level 1、同一T=11、即時Uターン禁止。
+- Node A では A1 が通過し、`a_to_b` へ入る。
+- Node B では `a_to_b` 上の E1〜E4 と `west_in` 上の W1・W2 が到着済み。`east_out` の入口容量を 0 とし、初回 BATCH は通過 0 台となる。
+- Node B で同一T内に W1 を Trigger とする再形成が起き、その後に通過する。
+
+**処理順**
+
+1. 実Worldを T=11 の通過前状態に準備する。Link.update と Node.update はコピー前に実行済みである。
+2. `World.copy()` でコピーWorldを作り、初期状態の一致を確認する。
+3. コピーWorldで `W.NODES` 順に `Node.transfer()` を実行し、test 側の観測 wrapper で形成・登録・通過試行の順序を記録する。
+4. この間、実Worldが変化していないことを確認する。
+5. 実Worldでは、記録した登録群を名前で実World側の Link・Vehicle へ対応づけ、`register_order_control_batch_service_units()` と `_serve_order_control_batch_service_queue_internal()` を同じ順序で呼ぶ。コピー側のオブジェクトは直接代入しない。`blocked_inlinks` は実World側で持ち越す。
+6. 各 Node の処理後、`transfer_batch()` と同じく `incoming_vehicles` を空にする。
+
+**結果**
+
+pytest 1 passed。コピーWorldと実Worldで、最終的な交通状態、assignment、service queue、`batch_id`、`next_id`、Visit、通過順序等の一致を確認した。
+
+**作成時の修正**
+
+初回実行では、T=11 で初めて Link.update を呼んだため、空の `traveltime_instant` を参照して IndexError になった。test 側で T=0 から通過処理なしに Link.update と Node.update を進める準備へ修正した。
+
+**範囲**
+
+これは現行 BATCH を使った小規模条件での再現一致性検証である。新BATCHの全World仮想計算を組み込んだ実装検証ではない。
+
+### 12.7 確定BATCHだけを参照Worldへ反映する検証
+
+検証ファイル: `tests/test_batch_confirmed_assignments_to_reference_world.py`
+
+**構成**
+
+ネットワークと車両配置は §12.6 と同じである。実World、通過試行用World、形成情報収集用の参照Worldの 3 つを使い、いずれも T=11 の同一初期状態から開始する。2 つのコピーは、通過試行の前に実Worldから別々に作る。
+
+**処理順**
+
+1. 通過試行用Worldで、Node A の初回形成・通過と、Node B の初回形成・通過 0 台・再形成・通過を実行する。
+2. 各登録の直後、通過試行の前に登録履歴を保存する。履歴には Node 名と ID、`batch_id`、inlink、Vehicle 名と ID、Visit ID、FIFO 順、登録順、登録前後の `next_id`、assignment を含める。
+3. 参照Worldへは、保存した登録履歴だけを `register_order_control_batch_service_units()` で累積反映する。対応づけは名前で行い、ID と Visit ID の一致を確認する。
+4. 参照Worldでは形成判断も通過処理も行わない。
+
+通過後の残存 service queue からは、通過済み Vehicle の登録内容を復元できない。そのため、比較対象は形成時点に保存した登録履歴とした。
+
+**結果**
+
+pytest 1 passed。
+
+- 参照Worldの物理状態は、T 開始時点の実Worldと一致した。
+- BATCH 登録履歴、assignment、service queue、`batch_id`、`next_id` は、保存した形成時点の記録と一致した。
+- 実Worldは検証中に変更されなかった。
+
+**範囲**
+
+累積確定BATCHだけを反映できることを小規模条件で示した。この test は、通過試行用Worldの全処理が終わった後に履歴をまとめて反映しており、形成回ごとに参照Worldを作り直す反復は行っていない。将来 30 timestep の全World仮想計算はまだ実行していない。
+
+§12.6 と本項の pytest 結果は、本追記の作業指示に記録された確認済み結果である。本追記作業では再実行していない。
+
+### 12.8 同一T内のVehicleとNode訪問
+
+**通常実行の順序（事実）**
+
+現行 UXsim の通常実行では、Node 通過処理の後に `Vehicle.carfollow()` と `Vehicle.update()` が行われ、到着判定は `Vehicle.update()` 内で行われる。したがって、同じ T に Node A を通過した Vehicle が、同じ T に Node B へ到着して通過することはない。
+
+**形成情報収集用Worldとの区別**
+
+形成情報収集用Worldは将来 30 timestep まで進めるため、同じ Vehicle が複数 Node を訪問し得る。この 2 つを混同しない。
+
+**形成対象の基準**
+
+新BATCHの形成範囲は、T 開始時点に対象 Node の inlink 上に存在した Vehicle を基準とする。同じ T に上流 Node を通過して新たに下流 Link へ進入した Vehicle を、その T の下流 Node の新規 BATCH 構成員へ追加する設計にはしない。これは、新BATCHの形成対象を T 開始時点の実World位置で決める §1H.28.15 の規則に基づく。
+
+**実装上の注意点**
+
+通過試行用Worldでは、上流 Node の通過により下流 inlink の Vehicle 集合が増える。現行の `get_order_control_batch_candidates_by_inlink()` は呼出時点の `inlink.vehicles` を走査する。新BATCHでは、通過試行用Worldの更新後位置だけで候補抽出しない。
+
+§12.7 の検証では、Node A を通過した A1 は Node B の BATCH に登録されなかった。もし同一Tに上流から進入した Vehicle が下流 BATCH に登録されると、T 開始時点の参照Worldではその Vehicle がまだ上流 Link にいるため、同じ登録を再現できない。
+
+### 12.9 再形成回数と終了条件
+
+**現行BATCH（事実）**
+
+`transfer_batch()` は、開始時点の `trigger_snapshot_keys` 数を `max_form_iterations` とする。これは固定回数ではなく、開始時点の未割当 Trigger 候補数に基づく安全上限である。処理の詳細は §5.1 と §5.5 にある。
+
+終了条件は次のとおりである。
+
+- 1 台以上通過
+- clearance 停止
+- 未到着待ち
+- 適格 Trigger なし
+- 形成回数上限到達（適格 Trigger が残っていれば `ValueError`）
+
+**新BATCHでの扱い**
+
+新BATCHでも、交通制御上の終了条件と、全World仮想計算の実行要否を区別する。再形成が不要と判明している場合には、全World仮想計算を実行しない。
+
+複数 Node での再形成を全 Node 共通の仮想計算へまとめる方法は未確定である。形成回数上限を新BATCHでどの単位・方法で維持するかも、具体実装は未確定である。
+
+### 12.10 実装上の主要な未解決事項
+
+§8.3 と §9.2 の未確定事項を引き継ぎ、今回の検討で具体化した項目を含めて整理する。
+
+**全World仮想計算との接続**
+
+- 累積確定BATCHを反映した参照Worldから、将来 30 timestep を安全に実行できるか
+- T の Link.update と Node.update の二重実行防止。§12.6・§12.7 の test は更新後の状態をコピーしており、§12.2 の TVT-MP snapshot は更新前である
+- 既存 service queue の仮想処理
+- 未割当 Vehicle の一時 FCFS 処理
+- 仮想World内での新規 BATCH 形成禁止
+- Trigger 通過時刻 collector
+- 仮想到着順位 collector
+
+**同一T内の制御**
+
+- 複数 Node の共通仮想計算
+- 同一T内の複数回再形成
+- 再形成の終了条件
+- コピーWorldから実Worldへの正式反映
+
+**比較・監査・運用**
+
+- 新旧 BATCH 切替 API
+- N=1対FCFS完全一致の検証
+- 監査 CSV/JSON
+- 計算負荷測定
+- branch 分離の要否
+
+これらは未確定の実装手段である。新BATCHの確定研究契約を白紙へ戻す理由にはしない。ただし、より適切な方法が判明した場合には、既存設計を明示的に改訂することを妨げない。
+
+### 12.11 今回の設計到達点
+
+今回の到達点は、実装設計完了を山頂とした場合の概算 7 合目程度である。これは定量的な進捗率ではなく、現時点の主観的な目安である。
+
+- 新BATCHの研究アルゴリズムは確定済みである。
+- コピーWorld方式は有力候補だが未採用である。
+- 小規模検証で、コピーWorldから実Worldへの再現一致性と、累積確定BATCHだけの参照World反映を確認した。
+- 将来 30 timestep の全World仮想計算との接続が、最大の未解決問題である。
+- 新BATCHは未実装である。
+
+### 12.12 次の直接作業
+
+次の直接作業は、既存 TVT-MP 全World仮想計算基盤を新BATCHへどこまで再利用できるかを確認することである。
+
+特に、累積確定BATCHを反映した参照Worldから将来 30 timestep を安全に実行するために、次の接続条件を確認する。
+
+- snapshot 位置
+- Link.update
+- Node.update
+- BATCH 形成禁止
+- 既存 service queue 処理
+- 未割当 FCFS 処理
+
+既存の確定設計を変更しない。production 実装にはまだ着手しない。
+
+本節の追記では、本メモと `ORDER_EXCHANGE_PROGRESS_5.md` だけを編集した。BATCH 詳細メモ、第5巻、第6巻、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
