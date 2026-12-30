@@ -656,3 +656,21 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **次の直接作業.** 既存 TVT-MP 全World仮想計算基盤の再利用範囲を確認する。snapshot 位置、Link.update、Node.update、BATCH 形成禁止、既存 service queue 処理、未割当 FCFS 処理の接続条件を調べる。production 実装にはまだ着手しない。
 
 **編集範囲.** 編集したのは `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` と本 PROGRESS_5 だけである。BATCH 詳細メモ、NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
+
+**追記（2026-12-30）:** 本節はコピーWorld方式検討と小規模検証の記録として維持する。同日、新BATCHの形成対象基準時点を正式採用した。詳細は本巻 **§19**、BATCH 詳細メモ **§1H.28.15**、実装メモ **§12.8**。
+
+## 19. 新BATCHの形成対象をT開始時点に確定（2026-12-30）
+
+本節は §18 に続く新BATCHの設計判断要約である。§14・§17・§18 と §15・§16 の記録は維持する。形成契約の正本追記は BATCH 詳細メモ **§1H.28.15**、技術詳細は実装メモ **§12.8** である。
+
+**確定判断.** 新BATCHでは、T開始時点、すなわち実時刻 T の Link.update前、Node.generate前、Node.update前の実 World を、形成対象Vehicle集合と形成対象位置の基準とする。同一timestep T の新規発生Vehicleは、その T の形成対象外とする。同一timestep T の上流Node通過による新規流入 Vehicle も形成対象外とする。全World仮想計算では、これらの Vehicle を通常どおり生成・移動させ、全 Node・全 Link の交通相互作用を維持する。
+
+**採用理由.** 交通効率を優先し、BATCH構成員数の最大化を目的としない。T開始時点を基準にすることで、同一T内に形成対象が後から増えることを防ぎ、全対象 Node で共通の基準時点を維持する。最適な BATCH 台数は確定していない。交通効率の改善は未実証であり、今後の比較で評価する。
+
+**未採用.** 更新前 snapshot 方式は引き続き未採用である。コピーWorld方式と累積確定BATCHのみ反映する案も未採用のままである。新BATCHは未実装である。
+
+**次の作業.** 更新前 snapshot 方式に残る技術的制約を確認する。production 実装にはまだ着手しない。
+
+**検索語:** 新BATCH、T開始時点、Link.update前、Node.generate前、Node.update前、形成対象Vehicle集合、形成対象位置、同一timestep、新規発生Vehicle、上流Node通過、交通効率、BATCH構成員数、全World仮想計算
+
+**編集範囲.** 編集したのは BATCH 詳細メモ、`ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、本 PROGRESS_5 だけである。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。§15・§16 は変更していない。Git 操作は行っていない。

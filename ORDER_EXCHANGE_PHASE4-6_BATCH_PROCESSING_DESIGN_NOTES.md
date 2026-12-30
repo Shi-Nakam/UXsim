@@ -7283,6 +7283,18 @@ BATCH固有のN・horizon感度分析、追加性能改善、Level 0自動fallba
 - 実通過時には物理 FIFO、未到着待ち、clearance、容量、入口空間等を維持する。
 - BATCH 途中の Vehicle が通過不能なら、後続へ通過権利を移さない。
 
+**追記（2026-12-30、新BATCHの形成対象基準時点）:** 上記の「時刻 T の実 World 上の Vehicle 位置」は、当時の本文として維持する。2026-12-30 に、その意味を次のとおり確定した。本追記は形成対象の基準時点を明確化するものであり、対象距離式、Trigger 規則、全World仮想計算契約、既存 BATCH 維持、未割当一時 FCFS、max_batch_size、N=1 対 FCFS 完全一致、horizon 30、Level 1 fallback、Level 0 不使用は変更しない。
+
+- 新BATCHの形成対象Vehicle集合と形成対象位置は、実時刻 T の Link.update前、Node.generate前、Node.update前の実 World 状態を基準とする。以下、この時点を T開始時点と呼ぶ。
+- 同一timestep T の Node.generate で発生した新規発生Vehicleは、その T の BATCH 構成員に含めない。
+- 同一timestep T に上流Node通過して対象 Node の inlink へ新たに進入した Vehicle も、その T の BATCH 構成員に含めない。
+- これらの Vehicle は、全World仮想計算内では通常どおり生成・移動させる。全World仮想計算では全 Node・全 Link の交通相互作用を維持する。
+- 採用理由: BATCH の目的は BATCH構成員数の最大化ではない。同じ inlink 方向の Vehicle をまとめて処理し、方向変更に伴う clearance 等の損失を抑え、交通効率を改善することである。過度に多くの Vehicle を含めると、他方向の待ち時間増加、未到着後続による待機、下流容量不足による停止の長期化、方向別 service queue の過度な拘束が生じ得る。T開始時点の集合と位置を用いることで、同一T内の新規発生や上流Node通過によって形成対象が後から増えることを防ぎ、全対象 Node で共通の基準時点を維持できる。この判断は交通効率改善の合理性と UXsim の通常処理順序に基づく。実装上の都合だけを理由としない。
+- 今回の判断で最適な BATCH 台数が確定したわけではない。交通効率の改善は、今後の FCFS、現行 BATCH、新BATCH、TVT-MP、signalized UXsim との比較で評価する。実証済みとは書かない。
+- 更新前 snapshot から全World仮想計算を開始する実装構造は、本追記では正式採用しない。snapshot／copy 方法は引き続き §1H.28.26 の未確定実装手段である。
+
+**検索語（2026-12-30）:** 新BATCH、T開始時点、Link.update前、Node.generate前、Node.update前、形成対象Vehicle集合、形成対象位置、同一timestep、新規発生Vehicle、上流Node通過、交通効率、BATCH構成員数、全World仮想計算
+
 #### 1H.28.16 同時到着と後着の統一的扱い
 
 時刻 T に同じ Node へ異なる inlink から a、b、c が同時到着し、tiebreaker 等で次の順位になったとする。
@@ -7881,6 +7893,8 @@ branch 分離は実装開始直前に判断する。今回、branch 作成・切
 - 詳細記録の参照先: `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`。進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` §17。
 
 本節の追記では、production、runner、test、研究 output を変更していない。Git 操作は行っていない。新 BATCH の確定設計は変更していない。
+
+**追記（2026-12-30）:** 本節は 2026-12-27 時点の記録として維持する。新BATCHの形成対象Vehicle集合と形成対象位置を T開始時点（Link.update前、Node.generate前、Node.update前）とする確定判断は、**§1H.28.15** の 2026-12-30 追記にある。本節へ長文は再掲しない。更新前 snapshot 方式は未採用のままである。
 
 ---
 

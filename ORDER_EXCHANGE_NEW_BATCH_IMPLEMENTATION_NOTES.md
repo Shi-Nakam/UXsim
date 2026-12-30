@@ -822,6 +822,21 @@ pytest 1 passed。
 
 §12.7 の検証では、Node A を通過した A1 は Node B の BATCH に登録されなかった。もし同一Tに上流から進入した Vehicle が下流 BATCH に登録されると、T 開始時点の参照Worldではその Vehicle がまだ上流 Link にいるため、同じ登録を再現できない。
 
+**追記（2026-12-30、新BATCHの形成対象基準時点を正式採用）:** 上記の形成対象説明は、採用前の記録として維持する。同日、次を確定事項とした。確定設計の正本追記は BATCH 詳細メモ **§1H.28.15** である。
+
+- T開始時点の snapshot は、実時刻 T の Link.update前、Node.generate前、Node.update前の実 World 状態である。
+- 形成対象Vehicle集合と形成対象位置は、この T開始時点の対象 Node inlink 上の Vehicle とその位置とする。
+- 同一timestep T の新規発生Vehicleは、その T の BATCH 構成員に含めない。T開始時点では、まだ inlink 上にいない。
+- 同一timestep T の上流Node通過による新規流入 Vehicle も、その T の BATCH 構成員に含めない。
+- 全World仮想計算内では、これらの Vehicle を通常どおり生成・移動させる。全 Node・全 Link の交通相互作用を維持する。
+- 実Worldと通過試行用Worldの形成対象基準を一致させる。どちらも T開始時点の集合と位置を使う。
+- 再形成時にも、形成対象は T開始時点の集合と位置を維持する。通過試行後の位置や、その T に増えた inlink 上 Vehicle で置き換えない。
+- 採用理由は交通効率である。BATCH構成員数の最大化を目的としない。T開始時点を用いるのは、同一T内に形成対象が後から増えることを防ぎ、全対象 Node で共通の基準時点を保つためである。最適な BATCH 台数は未確定であり、交通効率の改善は未実証である。
+
+今回確定したのは基準時点である。更新前 snapshot から全World仮想計算を開始する実装構造は、有力候補だが正式採用ではない。コピーWorld方式と、累積確定BATCHのみを反映する案も、引き続き未採用である。既存の Trigger、全World仮想計算、service queue、未割当一時 FCFS、対象距離、max_batch_size、N=1 対 FCFS、horizon 30、Level 1 fallback、Level 0 不使用の契約は変更しない。
+
+**検索語:** 新BATCH、T開始時点、Link.update前、Node.generate前、Node.update前、形成対象Vehicle集合、形成対象位置、同一timestep、新規発生Vehicle、上流Node通過、交通効率、BATCH構成員数、全World仮想計算
+
 ### 12.9 再形成回数と終了条件
 
 **現行BATCH（事実）**
@@ -899,3 +914,7 @@ pytest 1 passed。
 既存の確定設計を変更しない。production 実装にはまだ着手しない。
 
 本節の追記では、本メモと `ORDER_EXCHANGE_PROGRESS_5.md` だけを編集した。BATCH 詳細メモ、第5巻、第6巻、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
+
+**追記（2026-12-30）:** 上記の次作業は、本節初稿時点の記録として維持する。同日、形成対象Vehicle集合と形成対象位置を T開始時点とする判断を正式採用した（§12.8 追記、BATCH 詳細メモ §1H.28.15）。更新前 snapshot 方式は未採用である。次の直接作業は、更新前 snapshot 方式に残る技術的制約の確認である。新BATCHは未実装のままである。production 実装にはまだ着手しない。
+
+今回の追記では、本メモ、BATCH 詳細メモ、`ORDER_EXCHANGE_PROGRESS_5.md` を編集した。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
