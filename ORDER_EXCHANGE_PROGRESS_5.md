@@ -674,3 +674,25 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **検索語:** 新BATCH、T開始時点、Link.update前、Node.generate前、Node.update前、形成対象Vehicle集合、形成対象位置、同一timestep、新規発生Vehicle、上流Node通過、交通効率、BATCH構成員数、全World仮想計算
 
 **編集範囲.** 編集したのは BATCH 詳細メモ、`ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、本 PROGRESS_5 だけである。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。§15・§16 は変更していない。Git 操作は行っていない。
+
+**追記（2026-12-31）:** 本節は T開始時点の形成対象確定の記録として維持する。同日以降に合意した新BATCHの継続通過規則は、本巻 **§20** に要約する。
+
+## 20. 新BATCHの継続通過規則を確定（2026-12-31）
+
+本節は §19 に続く新BATCHの設計判断要約である。§14・§17・§18・§19 と §15・§16 の記録は維持する。研究契約の正本は BATCH 詳細メモ **§1H.28.30**、技術詳細は実装メモ **§13** である。
+
+**背景.** 現行 BATCH では、優先順位 2 位の BATCH が通過を開始しても、次 timestep には残存 service queue の先頭から再評価される。現行 BATCH で期待した交通効率改善が得られなかった原因候補として、この BATCH 継続優先の欠如が新たに明らかになった。過去の効率低下の主因と実証されたわけではない。
+
+**確定判断.** 新BATCHでは、ある BATCH から 1 台以上通過した場合、その BATCH を Node ごとの継続対象とする。次 timestep 以降は、継続対象を残存 queue の元の順序より先に評価する。他方向が通過可能になっただけでは解除しない。未到着待ち、clearance 未充足、継続通過の成功では維持する。未到着待ちの追加的な時間上限は設けない。全構成員通過、または先頭車両の通常物理制約による通過不能で終了する。通常物理制約による解除時は、同じ timestep 内で残存 queue を元の先頭から再評価し、解除した inlink をその timestep の `blocked_inlinks` とする。継続状態と clearance 履歴は別に管理する。同じ方向の継続では方向切替 clearance は不要である。queue の元の順序は変えない。
+
+**現行BATCH.** 毎 timestep の先頭再評価は変更しない。現行 production も変更しない。
+
+**実装.** 新BATCH production は未実装である。継続対象の識別は Node ごとの `batch_id`、想定フィールドは `order_control_batch_continuing_id` を第一候補とする。フィールド名、関数配置、具体的な実装構造は未確定である。形成情報収集用Worldでも継続通過規則を適用する。案Aは第一候補のまま正式採用前である。継続状態のコピー・初期化・再現方法は未確定である。コピーWorld方式、案A、更新前 snapshot 方式は正式採用前である。形成対象を T開始時点とする確定設計は維持する。
+
+**効果.** 新BATCHでは、形成方法の改善に加えて通過継続規則の改善を検討する。効果は今後の同一条件比較で評価する。実証済みとは書かない。
+
+**次の作業.** 継続状態のコピー・初期化・再現を含む実装構造の確認を続ける。production 実装にはまだ着手しない。
+
+**検索語:** 新BATCH、BATCH継続通過、継続対象、order_control_batch_continuing_id、service queue再評価、blocked_inlinks、clearance履歴、未到着待ち、通常物理制約、現行BATCH保全、未実装
+
+**編集範囲.** 編集したのは BATCH 詳細メモ、`ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、本 PROGRESS_5 だけである。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。§15・§16 は変更していない。Git 操作は行っていない。

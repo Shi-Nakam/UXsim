@@ -918,3 +918,238 @@ pytest 1 passed。
 **追記（2026-12-30）:** 上記の次作業は、本節初稿時点の記録として維持する。同日、形成対象Vehicle集合と形成対象位置を T開始時点とする判断を正式採用した（§12.8 追記、BATCH 詳細メモ §1H.28.15）。更新前 snapshot 方式は未採用である。次の直接作業は、更新前 snapshot 方式に残る技術的制約の確認である。新BATCHは未実装のままである。production 実装にはまだ着手しない。
 
 今回の追記では、本メモ、BATCH 詳細メモ、`ORDER_EXCHANGE_PROGRESS_5.md` を編集した。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
+
+**追記（2026-12-31）:** 上記の次作業は、2026-12-30 時点の記録として維持する。同日以降に合意した新BATCHの継続通過規則は、本メモ **§13** に技術詳細を記録する。確定研究契約の正本は BATCH 詳細メモ **§1H.28.30** である。新BATCHは未実装のままである。production 実装にはまだ着手しない。
+
+---
+
+## 13. 新BATCHの継続通過規則（2026-12-31）
+
+### 13.1 本節の位置づけ
+
+本節は、新BATCHの複数 timestep 継続通過規則を、後日の実装者が本チャットを読まなくても再開できるように記録する技術メモである。研究契約の正本は BATCH 詳細メモ **§1H.28.30** である。進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` **§20** である。
+
+§1〜§12 は作成時点の記録として維持する。§12 のコピーWorld方式、案A、更新前 snapshot 方式は、本節でも正式採用前である。現行 BATCH の production は変更しない。新BATCH production は未実装である。本節の追記では、production、runner、test、研究 output を変更していない。
+
+初学者が後から追えるよう、現行コードの事実、確定した研究判断、未確定の実装構造を分けて書く。関数配置やフィールド名を、実装済みの事実として書かない。
+
+**検索語:** 新BATCH、BATCH継続通過、継続対象、`order_control_batch_continuing_id`、service queue、`blocked_inlinks`、clearance、未到着待ち、通常物理制約、同一timestep再評価、形成情報収集用World、通過試行用World、実World、現行BATCH保全、未実装
+
+### 13.2 現行BATCHの通過処理（原典確認）
+
+現行 BATCH の Node 通過は `Node.transfer()` から `transfer_batch()` へ入る。形成と通過を同一呼出し内で繰り返し得る。通過本体は `_serve_order_control_batch_service_queue_internal()` である。
+
+**queue 評価（事実）**
+
+- 正式 queue は `order_control_batch_service_queue` である。
+- serve は `list(s.order_control_batch_service_queue)` を先頭から順に見る。
+- 未完了 service unit は、残 Vehicle がある限り元の相対順で queue に戻る。queue 最後尾へ移さない。
+- 次 timestep の `transfer_batch()` でも、再び queue 先頭から評価する。
+- 複数 timestep にまたがって「前回通過を始めた BATCH を先に見る」状態は、現行 Node にない。
+
+**同一 timestep 内の停止（事実）**
+
+現行 serve は、次の場合にその呼出しを終える。
+
+- 先頭 Vehicle が `incoming_vehicles` にいない。未到着待ち。`arrival_wait_stop=True`。後続 service unit へ進まない。
+- clearance 未充足。`clearance_stop=True`。後続 service unit へ進まない。
+- その呼出しで既に 1 台以上通過した後、同じ BATCH の次 Vehicle が通常物理制約で通れない。飛ばさず、別 inlink も試さず終了する。
+- その呼出しで 0 台のまま通常物理制約で通れない。その inlink を `shared_blocked_inlinks` へ加え、同じ呼出し内で後続 service unit を試し得る。
+
+`blocked_inlinks`、`active_inlink`、`transferred_vehicle_count` は、その `transfer_batch()` 呼出し内の一時情報である。次 timestep へ持ち越す継続優先状態ではない。
+
+**clearance 履歴（事実）**
+
+- Node は `last_order_control_inlink` と `last_order_control_entry_timestep` を持つ。
+- 同じ inlink、または履歴がまだ無い場合は、方向切替 clearance を待たない。
+- 別 inlink へ切り替える場合は、`W.T - last_order_control_entry_timestep > order_control_clearance_timesteps` を満たすまで待つ。
+- clearance=0 でも、同一 timestep 内の方向切替は通常この判定で止まる。clearance=1 では、切替後さらに待つ。
+- 通過成功時に clearance 履歴を更新する。
+
+**到着登録の時点（事実）**
+
+`World.exec_simulation()` の 1 timestep は、概ね次の順である。
+
+1. 任意の TVT-MP driver
+2. `Link.update()`
+3. `Node.generate()` / `Node.update()`
+4. `Node.transfer()`
+5. `Vehicle.carfollow()`
+6. `Vehicle.update()`
+
+`incoming_vehicles` への到着登録は `Vehicle.update()` で行われる。したがって `Node.transfer()` の時点では、同じ timestep に前方 Vehicle が通過しても、直後の後続 Vehicle はまだ到着済みにならない。
+
+現行コードの serve ループは、同一 inlink から複数台を処理できる一般形である。ただし単車線の order-control 条件では、到着登録が transfer より後であるため、通常 1 Node・1 timestep 最大 1 台である。通過ループが存在することと、実際に複数台通過できることを混同しない。
+
+**現行の複数 timestep 動作（事実）**
+
+優先順位 1 位の BATCH が通常物理制約で通過不能となり、2 位の BATCH が通過を開始しても、次 timestep には残存 queue の先頭から再評価する。1 位の先頭が次 timestep に通れるようになっていれば、1 位が再び先に評価される。2 位の継続優先は保証されない。この現行動作は変更しない。
+
+### 13.3 新BATCHで採用する継続通過
+
+新BATCHでは、BATCH を一つのまとまりとして継続処理する。目的は、方向切替による clearance 損失を減らすことである。
+
+**開始**
+
+- ある BATCH から 1 台以上通過した場合、その BATCH を継続対象とする。
+- 継続対象は Node ごとに 1 つとする。
+- 0 台通過のまま終わった BATCH は、継続対象にしない。
+
+**次 timestep 以降の評価順**
+
+- 継続対象がある場合、残存 service queue の元の順序より、継続対象 BATCH を先に評価する。
+- service queue の元の順序は変更しない。継続は並べ替えではなく、評価開始位置の指定である。
+- 他方向の BATCH が通過可能になったという理由だけでは、継続を解除しない。
+
+**現行との違い**
+
+現行 BATCH は毎 timestep queue 先頭から再評価する。新BATCHは、継続対象がある間、その BATCH を先に評価する。この違いは新BATCHだけの変更である。
+
+### 13.4 継続の維持
+
+次の場合は継続を維持する。
+
+- 継続 BATCH の次車両が未到着。
+- clearance 未充足。
+- 継続 BATCH から引き続き通過が成功。
+
+未到着待ちの場合、他方向の BATCH へ移行しない。これは現行の「未到着なら後続 service unit へ進まない」と同じ待ち方を、複数 timestep の継続対象にも適用するものである。
+
+現段階では、未到着待ちの追加的な時間上限を設けない。待ちが長いことだけを理由に、継続を解除して他方向へ移らない。
+
+clearance 未充足も、継続解除の理由にしない。同じ方向の継続通過では、方向切替 clearance は不要である。別方向へ切り替える場合にだけ、既存の clearance 判定を適用する。
+
+### 13.5 継続の終了と同一timestep内の再評価
+
+次の場合に継続を終了する。
+
+- 継続 BATCH の全構成員が通過した。
+- 継続 BATCH の先頭車両が通常物理制約で通過不能となった。
+
+通常物理制約には、§1H.28.7 と同じく、inlink 物理先頭、inlink 流出容量、Node 流量、outlink 流入容量、outlink 入口空間等がある。未到着と clearance 未充足は、通常物理制約による解除に含めない。
+
+**通常物理制約による解除時**
+
+1. その timestep で継続を終了する。
+2. 解除した BATCH の inlink を、その timestep の `blocked_inlinks` として扱う。
+3. 同じ timestep 内で、残存 service queue を元の先頭から再評価する。
+4. 同じ方向を繰り返し試さない。
+5. 再評価でも通常の clearance、物理 FIFO、容量、入口空間を守る。
+
+全構成員通過による終了では、残存 queue があれば、その後の評価は新BATCHの通常規則に従う。継続対象が無くなった Node では、次 timestep は残存 queue の元の先頭から評価する。
+
+**現行BATCHとの区別**
+
+現行 BATCH では、1 台以上通過した後に同じ BATCH の次 Vehicle が通常物理制約で通れなければ、その timestep の Node 処理を終了し、別 inlink を試さない。新BATCHの「通常物理制約による継続解除と同一 timestep 再評価」は、新方式の規則である。現行 production へは適用しない。
+
+単車線では、到着登録が transfer より後であるため、1 台通過した同じ timestep に後続が新たに到着済みになることは通常ない。したがって、継続解除後の同一 timestep 再評価が、単車線で同一 timestep 複数台通過を意味するわけではない。継続通過は、複数 timestep にまたがる評価順の規則である。
+
+### 13.6 queue順序、blocked_inlinks、clearance
+
+**queue 順序**
+
+- 正式 service queue の登録順は維持する。
+- 継続対象を queue 先頭へ移動しない。
+- 実装時は、継続対象の `batch_id` に一致する service unit を先に探し、その後に残存 queue を元の先頭から見る、という明示的な手順を第一候補とする。具体的な関数分割は未確定である。
+
+**blocked_inlinks**
+
+- 現行どおり、`blocked_inlinks` はその timestep の一時集合である。
+- 継続解除した inlink を、その timestep の `blocked_inlinks` に入れる。
+- 次 timestep へ `blocked_inlinks` を持ち越さない。次 timestep の継続有無は、継続対象の識別情報で判断する。
+- 公開 `serve_order_control_batch_service_queue()` は通過台数だけを返し、`blocked_inlinks` を次呼出しへ持ち越さない。新BATCH実装でも、継続状態と `blocked_inlinks` を混同しない。
+
+**clearance**
+
+- 継続状態と clearance 履歴は別の情報として管理する。
+- clearance 履歴は `last_order_control_inlink` と `last_order_control_entry_timestep` である。最後に通過した方向と時刻を表す。
+- 継続状態は、どの BATCH を次 timestep でも優先するかを表す。
+- 同じ方向の継続通過では、方向切替 clearance は不要である。
+- 別方向へ切り替える場合は、既存の clearance 判定を適用する。
+- clearance=0 と clearance=1 の両方に対応する。
+- 継続解除時に clearance 履歴を消去しない。
+- 継続状態があることを理由に、物理 FIFO、容量、入口空間、clearance を無視しない。
+
+### 13.7 状態管理の実装第一候補
+
+継続対象は Node ごとの `batch_id` で識別する方式を実装第一候補とする。
+
+想定フィールド:
+
+- `order_control_batch_continuing_id`
+
+想定する初期値は、継続対象なしを表す `None` である。`batch_id` は現行どおり Node ごとの非負整数であり、service unit の `"batch_id"` と対応する。
+
+このフィールド名、`Node.__init__` への追加位置、serve 関数の分割、`transfer_batch()` との接続は未確定である。production 実装済みとは書かない。現行 `uxsim/uxsim.py` に `order_control_batch_continuing_id` は無い。
+
+実装時に確認すること。
+
+- 継続対象の `batch_id` が残存 queue に存在しない場合、その理由を区別する。正常な全構成員通過による終了は継続状態を解除する。一方、全構成員通過が確認できない状態で継続対象が消失した場合は、状態不整合として扱う。具体的な検査・解除方法は実装設計で確定する。
+- 1 Node に継続対象を 2 つ持たない。
+- queue を走査するとき、同じ service unit を二重に通過処理しない。
+- 初学者が追えるよう、開始・維持・解除を一つの通過関数内に詰め込みすぎず、判定を明示する。具体的な関数配置は未確定である。
+
+### 13.8 複数Node
+
+継続状態は Node ごとである。ある Node の継続対象は、別 Node の継続対象を決めない。
+
+同一 timestep では、現行どおり `W.NODES` の順に各 Node が `transfer()` する。先行 Node の通過は、後続 Node の inlink 上 Vehicle 集合を変え得る。継続規則は各 Node の残存 queue と到着済み集合に対して適用する。
+
+新BATCHの形成対象集合と形成対象位置は、引き続き T開始時点である。同一 T の上流 Node 通過で下流 inlink に入った Vehicle を、その T の下流 BATCH 構成員へ追加しない。継続通過の導入は、この形成対象規則を変えない。
+
+### 13.9 3種類のWorldと全World仮想計算
+
+§12.4 の 3 種類の World 区別は、検討中の構成として維持する。正式採用前である。継続通過を導入しても、次を守る。
+
+| World | 継続通過規則 | 継続状態の扱い |
+| --- | --- | --- |
+| 実World | 新BATCH実装後は、確定した通過処理で本規則を適用する | 実Worldの Node 状態として残る想定。反映方法は未確定 |
+| 通過試行用World | 形成・通過試行・再形成の通過処理で本規則を適用する | 試行中の通過結果に従って更新する想定。コピー方法は未確定 |
+| 形成情報収集用World | 仮想計算内の通過処理でも本規則を適用する | 各仮想 timestep の通過処理で更新する。T開始時点の初期値の取り方は未確定 |
+
+形成情報収集用Worldでは、次を維持する。
+
+- 全対象 Node を同一の仮想 World で処理する。
+- 仮想計算内で新規 BATCH 形成を行わない。
+- T開始時点の物理状態を基準とする。
+- 同じ T 内で累積確定した全 Node の BATCH 登録情報を反映する案Aは、引き続き第一候補とする。正式採用前である。
+- 通過試行用Worldでの通過結果を、形成情報収集用Worldの T開始物理状態へそのまま反映しない。位置、容量、Visit、clearance 履歴を試行結果で置き換えない、という案Aの区別を維持する。
+- 継続状態を案Aの「反映しない通過結果」に含めるか、T開始時点の継続状態を仮想計算開始時に残すかは、未確定である。
+
+継続状態の具体的なコピー、初期化、再現方法は、実装設計上の確認事項として残す。`World.copy()` が Node 属性を複製し得ることと、新BATCHの継続状態コピー契約が確定したことを混同しない。
+
+コピーWorld方式、案A、更新前 snapshot 方式は正式採用前である。
+
+### 13.10 未確定の実装構造
+
+次は未確定である。確定した継続通過規則を白紙へ戻す理由にはしない。
+
+- `order_control_batch_continuing_id` を正式フィールド名とするか
+- 継続対象の探索、先行評価、解除後再評価をどの関数へ置くか
+- 現行 `_serve_order_control_batch_service_queue_internal()` を新BATCH用に分岐するか、専用関数を足すか
+- 現行 BATCH 経路を完全に残したまま、新BATCHだけ継続規則を使う切替方法
+- 継続状態のコピー、初期化、再現
+- 形成情報収集用Worldの T開始時点で、継続状態を何から始めるか
+- 通過試行用Worldから実Worldへ継続状態をどう反映するか
+- 監査出力へ継続開始・維持・解除をどう残すか
+- コピーWorld方式、案A、更新前 snapshot 方式の採否
+- 将来 30 timestep 仮想計算との接続
+
+未到着待ちの追加的な時間上限は、現段階では設けない。将来必要になった場合は、新しい根拠と明示的な追記で扱う。
+
+### 13.11 実装再開時の読み順
+
+1. BATCH 詳細メモ **§1H.28.7**（現行規則。削除しない）
+2. BATCH 詳細メモ **§1H.28.30**（新BATCH継続通過の正本）
+3. BATCH 詳細メモ **§1H.28.11**、**§1H.28.12**、**§1H.28.15**
+4. 本メモ **§12**（コピーWorld検討。未採用）
+5. 本メモ **§13**（本節）
+6. `ORDER_EXCHANGE_PROGRESS_5.md` **§19**、**§20**
+
+現行 production の `transfer_batch()` と `_serve_order_control_batch_service_queue_internal()` を読んでから、新BATCH用の差分を設計する。現行 BATCH を先に書き換えない。
+
+### 13.12 次の作業
+
+次の直接作業は、継続通過規則を含めた新BATCH実装構造の確認である。特に、継続状態のコピー・初期化・再現、形成情報収集用Worldの T開始時点での継続状態、更新前 snapshot 方式に残る技術的制約を確認する。production 実装にはまだ着手しない。
+
+本節の追記では、本メモ、BATCH 詳細メモ、`ORDER_EXCHANGE_PROGRESS_5.md` を編集した。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
