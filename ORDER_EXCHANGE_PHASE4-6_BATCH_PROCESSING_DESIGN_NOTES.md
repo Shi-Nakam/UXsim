@@ -7680,6 +7680,29 @@ BATCH大幅修正、BATCH大幅改修、BATCH新設計、全World仮想計算、
 
 **検索語（2026-12-31）:** 新BATCH、BATCH継続通過、継続対象、order_control_batch_continuing_id、service queue再評価、blocked_inlinks、clearance履歴、未到着待ち、通常物理制約、形成情報収集用World、現行BATCH保全、未実装
 
+#### 1H.28.31 継続通過規則のtest専用試作による実動作検証（2027-01-02）
+
+本項は追記である。**§1H.28.30** の確定研究契約は削除も書換えもしない。現行 BATCH の歴史的記述も削除しない。新BATCH production は未実装のままである。
+
+**検証によって新たに確認された事項**
+
+- 確定した複数 timestep 継続通過規則は、既存の共通物理移動関数 `Node._transfer_one_vehicle_between_links()` を再利用し、test 専用の専用 serve 試作で小規模に実動作できた。
+- 検証ファイルは `tests/test_new_batch_continuation_transfer_prototype.py` である。最終 pytest は **12 passed in 20.85s** である。この結果は利用者が Terminal で実行して確認済みである。Copilot は試作 serve、物理移動、Visit 管理、時間進行、複数 Node helper、主要 assert の原典を Terminal 出力から独立確認済みである。
+- 試作は現行 `transfer_batch()` と現行 BATCH serve を変更しない。継続対象がある場合、service queue の元の順序を変えずにその BATCH を先に評価する。未到着待ちでは継続を維持する。通常物理制約による解除時は、同じ timestep 内で残存 queue を元の先頭から再評価する。
+- 共通物理移動関数は clearance 履歴を更新しない。試作は通過成功後に clearance 履歴、service unit からの Vehicle / visit_id 除去、継続 `batch_id` を明示更新する。
+- 通過前は current visit と登録 visit_id、assignment を照合する。下流 Link 進入後、次 Node が order-control 対象外なら current visit は `None` になり得る。通過後も旧 Visit が current visit として残ると仮定しない。
+- 単車線では、後続 Vehicle は先頭通過後の通常走行で到着し、次 timestep 以降に通過を試みる。到着登録は `Vehicle.update()` で行い、Node 通過処理より後である。
+- 複数 Node の小規模検証では、各 Node が独立した継続 `batch_id` を保持し、一方の Node の通過が他方の継続状態を変えなかった。この 2 Node は交通流が直接接続されていない。上流通過が下流交通状態へ影響する場合の検証ではない。
+- 現行 BATCH は、次 timestep でも queue 先頭から再評価する対照 test で、現行動作が維持されることを確認した。
+
+**本項で検証済みと書かない事項**
+
+新BATCH production への組込み、形成・再形成との統合、確定 BATCH 一括登録との統合、全World仮想計算との統合、未割当一時 FCFS との統合、上流 Node と下流 Node が直接接続する network、大規模 network、交通効率改善、計算負荷は未検証である。コピーWorld方式、案A、更新前 snapshot 方式、一括登録方式は正式採用前である。test 専用試作の成功を production 実装完了と混同しない。
+
+技術詳細は `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` **§14**、進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` **§21** である。§1H.28.30 の契約正本、§13 の 2026-12-31 技術記録は維持する。
+
+**検索語（2027-01-02）:** 新BATCH、継続通過試作、test専用serve、`prototype_serve_new_batch_continuation`、`_transfer_one_vehicle_between_links`、Visit管理、VEHICLES_RUNNING、複数Node独立継続、12 passed、production未実装
+
 ---
 
 ### 1H.29 seed／RNG改修とBATCH大幅改修のbranch分離、現行BATCH保全、N=1基準確認（2026-11-22）
@@ -7997,6 +8020,8 @@ branch 分離は実装開始直前に判断する。今回、branch 作成・切
 **追記（2026-12-30）:** 本節は 2026-12-27 時点の記録として維持する。新BATCHの形成対象Vehicle集合と形成対象位置を T開始時点（Link.update前、Node.generate前、Node.update前）とする確定判断は、**§1H.28.15** の 2026-12-30 追記にある。本節へ長文は再掲しない。更新前 snapshot 方式は未採用のままである。
 
 **追記（2026-12-31）:** 新BATCHの継続通過規則は **§1H.28.30** に記録した。本節へ長文は再掲しない。現行 BATCH は変更しない。新BATCHは未実装のままである。
+
+**追記（2027-01-02）:** 継続通過規則の test 専用試作による小規模実動作検証は **§1H.28.31** に記録した。本節へ長文は再掲しない。現行 BATCH は変更しない。新BATCH production は未実装のままである。
 
 ---
 

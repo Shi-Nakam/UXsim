@@ -40,6 +40,8 @@
 
 **追記（2026-12-27、新BATCH）:** 新 BATCH 実装専用メモ `ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md` を新設した。現行 BATCH の同一 timestep 内再形成の小規模検証は本巻 **§17**、BATCH メモ **§1H.31**。新 BATCH は未実装である。文献調査の再開地点とは別である。
 
+**追記（2027-01-02、新BATCH）:** 継続通過規則の test 専用試作による小規模実動作検証は本巻 **§21** に要約する。詳細は実装メモ **§14**、設計正本への最小追記は BATCH メモ **§1H.28.31**。新BATCH production は未実装である。
+
 **追記（2026-12-25、文献）:** 先行研究の第二段階中間校正は本巻 **§15** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §25、要約は FRAMEWORK §5F。第三段階へは進まない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
 
 **追記（2026-12-26、文献）:** 先行研究の第1群精読完了および第1群節目（PDFなし横断整合）は本巻 **§16** に記録する。詳細正本は `ORDER_EXCHANGE_LITERATURE_FIRST_STAGE_SCORING_AND_POSITIONING.md` §26、要約は FRAMEWORK §5G。第三段階へは進まない。最終ポジショニングは確定しない。文献調査の再開地点と、実装・BATCH作業の再開地点は別である。
@@ -694,5 +696,25 @@ AWWT は価値単位。中央値差と同一車両改善幅の中央値は別統
 **次の作業.** 継続状態のコピー・初期化・再現を含む実装構造の確認を続ける。production 実装にはまだ着手しない。
 
 **検索語:** 新BATCH、BATCH継続通過、継続対象、order_control_batch_continuing_id、service queue再評価、blocked_inlinks、clearance履歴、未到着待ち、通常物理制約、現行BATCH保全、未実装
+
+**編集範囲.** 編集したのは BATCH 詳細メモ、`ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、本 PROGRESS_5 だけである。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。§15・§16 は変更していない。Git 操作は行っていない。
+
+**追記（2027-01-02）:** 本節は継続通過規則確定の記録として維持する。その後の test 専用試作による実動作検証は、本巻 **§21** に要約する。
+
+## 21. 新BATCH継続通過の小規模試作と実動作検証（2027-01-02）
+
+本節は §20 に続く新BATCHの検証要約である。§14・§17〜§20 と §15・§16 の記録は維持する。研究契約の正本は BATCH 詳細メモ **§1H.28.30**、設計正本への最小追記は **§1H.28.31**、技術詳細は実装メモ **§14** である。
+
+**検証結果.** `tests/test_new_batch_continuation_transfer_prototype.py` の最終 pytest は **12 passed in 20.85s** である。この結果は利用者が Terminal で実行して確認済みである。Copilot は試作 serve、物理移動、Visit 管理、時間進行、複数 Node helper、主要 assert の原典を Terminal 出力から独立確認済みである。本追記作業では pytest を再実行していない。
+
+**現在地.** 新BATCHで正式確定した複数 timestep 継続通過規則について、test 専用試作による小規模実動作検証が成功した。試作は現行 `transfer_batch()` と現行 BATCH serve を変更せず、既存の `_transfer_one_vehicle_between_links()` を再利用する。継続対象がある場合は queue の元の順序を変えずにその BATCH を先に評価する。未到着待ちでは継続を維持する。通常物理制約による解除時は同じ timestep 内で残存 queue を再評価する。複数 Node では、各 Node が独立した継続状態を持ち、一方の通過が他方の継続状態を変えなかった。この 2 Node は交通流が直接接続されていない。現行 BATCH は次 timestep でも queue 先頭から再評価する対照を確認した。
+
+**修正経緯.** 初回は 12 failed、次は 4 passed / 8 failed であった。原因は通過後 current visit が `None` になる正常動作の誤判定、Analyzer 初期化不足、手動配置 Vehicle の `VEHICLES_RUNNING` 未登録と `x_next` 不整合である。その後 12 passed となり、待機中 Node 通過処理の省略と、複数 Node で一方だけ先着した場合の処理省略を修正した。これらは test 側の準備・時間進行の修正であり、production の欠陥を示すものではない。
+
+**未検証事項.** 新BATCH production への組込み、形成・再形成との統合、確定 BATCH 一括登録との統合、全World仮想計算との統合、未割当一時 FCFS との統合、上流 Node と下流 Node が直接接続する network、大規模 network、交通効率改善、計算負荷は未検証である。コピーWorld方式、案A、更新前 snapshot 方式、一括登録方式は正式採用前である。test 専用試作の成功を production 実装完了と混同しない。
+
+**次の作業.** 今回確認した継続通過処理を、新BATCH production 実装構造へどう接続するかを確認する。production 実装にはまだ着手しない。
+
+**検索語:** 新BATCH、継続通過試作、test専用serve、`_transfer_one_vehicle_between_links`、Visit管理、VEHICLES_RUNNING、複数Node独立継続、12 passed、production未実装
 
 **編集範囲.** 編集したのは BATCH 詳細メモ、`ORDER_EXCHANGE_NEW_BATCH_IMPLEMENTATION_NOTES.md`、本 PROGRESS_5 だけである。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。§15・§16 は変更していない。Git 操作は行っていない。

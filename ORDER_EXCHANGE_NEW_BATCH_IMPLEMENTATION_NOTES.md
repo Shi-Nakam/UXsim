@@ -1153,3 +1153,215 @@ clearance 未充足も、継続解除の理由にしない。同じ方向の継�
 次の直接作業は、継続通過規則を含めた新BATCH実装構造の確認である。特に、継続状態のコピー・初期化・再現、形成情報収集用Worldの T開始時点での継続状態、更新前 snapshot 方式に残る技術的制約を確認する。production 実装にはまだ着手しない。
 
 本節の追記では、本メモ、BATCH 詳細メモ、`ORDER_EXCHANGE_PROGRESS_5.md` を編集した。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
+
+**追記（2027-01-02）:** 上記の次作業は、2026-12-31 時点の記録として維持する。その後、継続通過規則の test 専用試作による小規模実動作検証が成功した。詳細は本メモ **§14** である。確定研究契約の正本は引き続き BATCH 詳細メモ **§1H.28.30** である。新BATCH production は未実装のままである。production 実装にはまだ着手しない。
+
+---
+
+## 14. 継続通過処理の小規模試作と実動作検証（2027-01-02）
+
+### 14.1 本節の位置づけ
+
+本節は、新BATCHで正式確定した複数 timestep 継続通過規則について、test 専用試作による実動作検証の詳細技術記録である。研究契約の正本は BATCH 詳細メモ **§1H.28.30** である。2026-12-31 時点の継続規則の技術記録は本メモ **§13** である。進捗要約は `ORDER_EXCHANGE_PROGRESS_5.md` **§21** である。設計正本への最小追記は BATCH 詳細メモ **§1H.28.31** である。
+
+§1〜§13 は作成時点の記録として維持する。§1H.28.30 の確定研究契約は変更しない。現行 BATCH の production は変更しない。新BATCH production は未実装である。本節の追記では、production、runner、test、研究 output を変更していない。
+
+検証ファイル: `tests/test_new_batch_continuation_transfer_prototype.py`
+
+最終 pytest: **12 passed in 20.85s**
+
+この結果は利用者が Terminal で実行して確認済みである。Copilot は試作 serve、物理移動、Visit 管理、時間進行、複数 Node helper、主要 assert の原典を Terminal 出力から独立確認済みである。本追記作業では pytest を再実行していない。
+
+この検証は test 専用試作であり、新BATCH production 実装ではない。12 passed を production 実装完了、全条件での完全同一性、交通効率改善の実証と混同しない。
+
+関連する既存 test として、現行 BATCH の逐次形成・通過・再形成と、確定 BATCH 一括登録を比較する `tests/test_batch_final_registration_bulk_vs_sequential.py` がある。この test は現行 BATCH を使い、新BATCH継続規則を実装しない。今回の継続通過試作とは別件である。一括登録方式は正式採用前のままである。
+
+**検索語:** 新BATCH、継続通過試作、`prototype_serve_new_batch_continuation`、`order_control_batch_continuing_id`、`_transfer_one_vehicle_between_links`、clearance履歴、Visit管理、`begin_order_control_visit_on_link_entry`、`incoming_vehicles`、`VEHICLES_RUNNING`、`x_next`、Analyzer、複数Node独立継続、12 passed、production未実装
+
+### 14.2 新BATCH専用serveの試作構造
+
+試作は現行 `transfer_batch()` と現行 BATCH serve `_serve_order_control_batch_service_queue_internal()` を変更しない。test 内の `prototype_serve_new_batch_continuation()` を使う。
+
+**状態**
+
+- Node ごとに継続 `batch_id` を保持する。試作では test 専用属性 `order_control_batch_continuing_id` を Node へ置く。production の `Node.__init__` にはこのフィールドは無い。
+- 初期値は継続対象なしを表す `None` である。
+- service queue の元の順序は変更しない。
+
+**評価順**
+
+- 継続対象が無い場合、残存 queue を元の先頭から評価する。
+- 継続対象がある場合、その `batch_id` の service unit を先に評価する。その後、残存 queue を元の先頭から見る。継続対象 unit は二重に評価しない。
+- 継続は並べ替えではなく、評価開始位置の指定である。
+
+**停止と維持**
+
+- 先頭 Vehicle が `incoming_vehicles` にいない場合、その Node の当該 timestep 通過処理を終了する。継続対象を維持する。他方向の BATCH へ進まない。
+- clearance 未充足の場合も、その timestep の通過処理を終了し、継続対象を維持する。
+- 同じ方向の継続通過では、方向切替 clearance を待たない。別方向へ切り替える場合は、既存 `_order_control_clearance_blocks_passage()` を適用する。
+
+**解除と再評価**
+
+- 継続 BATCH の先頭車両が通常物理制約で通過不能なら、継続を解除する。
+- 解除した inlink を、当該 timestep の `blocked_inlinks` に入れる。
+- 同じ timestep 内で、残存 queue を元の先頭から再評価する。
+- 同じ方向を繰り返し試さない。
+- 再評価でも通常の clearance、物理 FIFO、容量、入口空間を守る。
+
+**終了**
+
+- 継続 BATCH の全構成員が通過したら、継続を終了する。
+- 継続対象が無くなった Node では、次 timestep は残存 queue の元の先頭から評価する。
+
+試作は、同じ Vehicle が同一 serve 内で重複通過しないことも確認する。
+
+### 14.3 物理移動
+
+物理移動には、既存の `Node._transfer_one_vehicle_between_links()` を再利用する。この関数は、コメントどおり route 選択、clearance 判定、order-control clearance 履歴更新、downstream observer 呼出しを行わない。Link 間の物理移動、容量更新、`begin_order_control_visit_on_link_entry()` による Visit 開始を行う。
+
+試作側で、通過成功後に追加する処理は次である。
+
+- `last_order_control_inlink` と `last_order_control_entry_timestep` の更新
+- service unit からの Vehicle 除去
+- service unit からの visit_id 除去
+- 継続 `batch_id` の更新
+
+現行 BATCH 内部の `_transfer_vehicle()` は、物理移動のあと clearance 履歴を更新する。共通関数を使う試作は、同じ履歴更新を呼び出し側で行う。
+
+`test_shared_transfer_matches_current_batch_physical_state` は、同じ初期状態の 2 World で、現行 BATCH 内部 serve と試作 serve の物理状態を比較する。比較対象は Vehicle の Link / 位置 / lane / state / visit_id / current visit、Link の Vehicle 順と容量残量、Node 容量、clearance 履歴、`incoming_vehicles` である。この小規模条件では一致した。
+
+ただし、全条件で完全同一と証明されたわけではない。共通関数は、inlink 先頭 Vehicle が trip end 待ちなら `end_trip()` を呼ぶ。現行 BATCH 内部移動にはこの処理が無い。trip-end Vehicle は研究対象外とする既存方針を維持する。今回の比較ケースは、この差が出ない配置である。
+
+### 14.4 Visit管理
+
+通過前は、service unit 先頭 Vehicle の current visit を照合する。
+
+- current visit が存在する
+- current visit の Node が当該 Node である
+- current visit の inlink が service unit の inlink である
+- current visit の visit_id が登録 visit_id と一致する
+- current visit の `batch_assignment` が service unit の `batch_id` と一致する
+
+通過後は、`_transfer_one_vehicle_between_links()` が下流 Link 進入時に `begin_order_control_visit_on_link_entry()` を呼ぶ。原典では、新しい Link の `end_node` が order-control 対象なら visit_id を増やして新しい current visit を作る。対象外なら `order_control_current_visit` を `None` にし、visit_id は増やさない。
+
+今回の試作 network では、dest Node は order-control 対象ではない。したがって、通過後に current visit が `None` になるのは正常である。通過前の Node 向け Visit と、通過後の下流 Link 進入後状態は別である。通過後も旧 Visit が current visit として残ると仮定しない。
+
+残存 queue 上の未通過 Vehicle は、引き続き inlink 上の current visit を持つ。assignment と queue の対応は `_assert_queue_matches_assignment()` で確認する。
+
+### 14.5 車両到着と時間進行
+
+通常の `World.exec_simulation()` の 1 timestep は、概ね次の順である。
+
+1. 任意の TVT-MP driver
+2. `Link.update()`
+3. `Node.generate()` / `Node.update()`
+4. `Node.transfer()`
+5. `Vehicle.carfollow()`
+6. `Vehicle.update()`
+
+`incoming_vehicles` への到着登録は `Vehicle.update()` で行う。Node.transfer 相当処理は `Vehicle.update()` より前である。したがって、同じ timestep に先頭 Vehicle が通過しても、直後の後続 Vehicle はまだ到着済みにならない。
+
+単車線の後続 Vehicle は、先頭通過後の通常走行で到着し、次 timestep 以降に通過を試みる。継続通過は、複数 timestep にまたがる評価順の規則であり、同一 timestep 複数台通過の規則ではない。
+
+test 用の手動配置では、次が必要である。
+
+- `state="run"` の Vehicle を `VEHICLES_RUNNING` へ登録する。production では `Node.generate()` がリンク進入時に登録する。`VEHICLES_LIVING` との対応も確認する。
+- `x`、`x_next`、`x_old` を整合させる。`Vehicle.update()` は `x = x_next` とするため、走行計算前の初期値 `x_next=0` を残してはならない。
+- 同じ inlink の後続 Vehicle に leader / follower を設定する。
+- `incoming_vehicles` へ入れるのは、実際に Link 終端にいる Vehicle だけとする。
+- `Vehicle.update()` を実行する test では Analyzer 初期化が必要である。`Vehicle.update()` は `record_log()` を呼び、既定の logging では `W.analyzer` へ書く。通常の `finalize_scenario()` は `create_analyzer=True` で Analyzer を作る。
+
+今回の試作では、これらの fixture 不備を test 側で修正した。production の `Vehicle.update()`、`carfollow()`、World 初期化は変更していない。
+
+複数 timestep 検証では、後続 Vehicle が未到着の各 timestep でも対象 Node の試作 serve を実行する。到着まで World だけを進め、途中の Node 通過処理を省略しない。待機 Vehicle の到着は通常の `Vehicle.update()` に任せる。到着を待つために位置や `incoming_vehicles` を人工的に変更しない。
+
+複数 Node では、各 timestep で対象 Node を `World.NODES` 順に serve する。一部 Node の待機車両だけが先に到着しても、その Node の通過処理を省略しない。先に完了した Node についても、他 Node の待機が続く限り、後続 timestep の Node 処理を省略しない。同じ Node の通過処理を、同じ timestep に重複実行しない。
+
+### 14.6 検証した条件
+
+最終 12 件の test は次である。
+
+| test | 確認内容 |
+| --- | --- |
+| `test_prototype_rank1_batch_transfers_when_no_continuing_target` | 継続対象なしで第1位 BATCH が通過する |
+| `test_prototype_rank2_batch_becomes_continuing_after_rank1_physical_block` | 第1位が通常物理制約で通過不能のあと、第2位が通過し継続対象になる |
+| `test_prototype_next_timestep_keeps_rank2_remainder_before_rank1` | 次 timestep 以降、第1位が通過可能でも第2位の残りを先に評価する |
+| `test_prototype_unarrived_continuing_vehicle_keeps_continuation` | 継続 BATCH の次車両が未到着なら、継続を維持し他方向へ進まない |
+| `test_prototype_physical_block_releases_continuation_and_reevaluates_head` | 継続 BATCH の次車両が通常物理制約で通過不能なら継続を解除し、同じ timestep 内で queue 先頭から再評価する |
+| `test_prototype_continuation_ends_when_all_members_have_passed` | 継続 BATCH の全構成員通過で継続を終了する |
+| `test_prototype_clearance_0_allows_direction_switch_on_next_timestep` | clearance=0 で、継続終了後の次の通過機会に方向切替できる |
+| `test_prototype_clearance_1_waits_before_direction_switch` | clearance=1 で、継続終了後の方向切替を待つ |
+| `test_prototype_same_inlink_multiple_service_units_keep_fifo` | 同一 inlink の複数 service unit が物理 FIFO を守る |
+| `test_prototype_two_nodes_keep_independent_continuing_ids` | 複数 Node が独立した継続状態を持つ |
+| `test_shared_transfer_matches_current_batch_physical_state` | 共通物理移動関数を使う試作と、現行 BATCH 内部移動の物理状態が小規模条件で一致する |
+| `test_current_batch_still_reevaluates_queue_head_on_next_timestep` | 現行 BATCH は次 timestep でも queue 先頭から再評価する |
+
+検証した反証は次である。
+
+- 同じ Vehicle が重複通過しない
+- assignment と service queue が一致する
+- clearance 履歴が正しく更新される
+- 共通物理移動関数が、今回の比較条件では既存 BATCH 内部の移動処理と同じ物理状態を作る
+- 通過 0 台の継続解除が処理される
+- 未到着待ちで継続を誤解除しない
+- 現行 BATCH の production 動作に、この試作 serve は接続されていない
+
+### 14.7 複数Nodeの検証
+
+`test_prototype_two_nodes_keep_independent_continuing_ids` の要点は次である。
+
+- Node A と Node B が、それぞれ独立した継続 `batch_id` を保持する。
+- 初期通過後、両 Node の継続対象はそれぞれ `batch_id=1` である。一方を一時的に `None` にしても、他方の継続 `batch_id` は変わらないことを確認したあと、元へ戻す。
+- Node A の後続車両 AW2 は、初期位置が末端の 20 m 手前である。Node B の BW2 は 40 m 手前である。通常走行では AW2 が先に到着する。
+- 各 timestep で対象 Node を `World.NODES` 順に serve する。
+- Node A では AW2 到着後に AW2 を通過させる。
+- Node B では BW2 未到着中、Node B 自身の通過処理を終了し、継続対象を維持する。通過 0 台、`arrival_wait_stop=True`、queue 維持、clearance 履歴維持、他方向 Vehicle の通過なしを確認する。
+- 後に BW2 が到着し、Node B で通過する。
+- Node A の通過が Node B の継続状態を変更しない。
+- 各 Node の通過時刻と clearance 履歴を確認する。
+- 後続 timestep で東側が通らないよう、時間進行のあと東側 outlink 容量を再び 0 にする。これは初期の物理閉塞を維持するためである。
+
+**重要:** この 2 Node は交通流が直接接続されていない。Node A の outlink は Node B の inlink ではない。上流 Node の通過が下流 Node の交通状態に影響する場合の検証ではない。
+
+### 14.8 修正経緯
+
+初回 pytest は **12 failed** であった。主な原因は次である。
+
+- 通過後 current visit が `None` になる正常動作を、無条件の非 `None` assert で誤って失敗扱いした。
+- `Vehicle.update()` を実行する手動 timestep 更新で、Analyzer 初期化が不足していた。当時の fixture は `finalize_scenario(create_analyzer=False)` を使っていた。
+
+次の pytest は **4 passed, 8 failed** であった。主な原因は次である。
+
+- 手動配置 Vehicle が `VEHICLES_RUNNING` に登録されておらず、`carfollow()` が実行されない。
+- `x_next` と位置が不整合で、`Vehicle.update()` が初期値 `x_next=0` を適用する。
+- 後続 Vehicle の自然到着が起きない。
+
+その後、fixture 修正により **12 passed** となった。
+
+さらに時間進行の監査で、待機中の Node 通過処理を省略している問題を発見し修正した。複数 Node で一方だけ先に到着した場合の Node 処理省略も修正した。
+
+最終 pytest は **12 passed in 20.85s** である。
+
+これらは test 側の準備・時間進行に関する修正であり、production の欠陥を示すものではない。継続通過規則、物理移動条件、clearance 条件は、これらの修正で変更していない。
+
+### 14.9 未検証事項
+
+次は未検証である。検証済みと書かない。
+
+- 新BATCH production への組込み
+- 形成・再形成との統合
+- 確定 BATCH 一括登録との統合
+- 全World仮想計算との統合
+- 未割当一時 FCFS との統合
+- 上流 Node と下流 Node が直接接続する network
+- 大規模 network での動作
+- 交通効率改善の実証
+- 計算負荷
+
+コピーWorld方式、案A、更新前 snapshot 方式、一括登録方式は正式採用前である。継続状態の正式フィールド名、関数配置、コピー・初期化・再現方法も未確定のままである。試作で使った `order_control_batch_continuing_id` は test 専用属性である。
+
+### 14.10 次の作業
+
+次の直接作業は、今回の試作で確認した継続通過処理を、新BATCH production 実装構造へどう接続するかを確認することである。形成・再形成、一括登録、全World仮想計算、未割当一時 FCFS との統合は未着手である。production 実装にはまだ着手しない。
+
+本節の追記では、本メモ、BATCH 詳細メモ、`ORDER_EXCHANGE_PROGRESS_5.md` を編集した。NOTES_5、NOTES_6、先行研究文書、production、runner、test、研究 output は変更していない。Git 操作は行っていない。
